@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Conta ClauNet — Contabilidad para microempresas',
+  title: 'iContabilidad — Contabilidad para microempresas chilenas',
   description: 'Plataforma de contabilidad simplificada para contadores y microempresas chilenas',
 }
 

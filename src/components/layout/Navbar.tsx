@@ -37,7 +37,7 @@ export default function Navbar({ perfil }: { perfil: Perfil | null }) {
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <Calculator className="w-4.5 h-4.5 text-white" />
             </div>
-            <span className="font-bold text-gray-900">Conta ClauNet</span>
+            <span className="font-bold text-gray-900">iContabilidad</span>
           </Link>
 
           {/* Nav links */}
