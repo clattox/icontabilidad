@@ -45,6 +45,7 @@ export default function NuevaEmpresaPage() {
       .from('empresas')
       .select('*', { count: 'exact', head: true })
       .eq('activa', true)
+      .eq('contador_id', user!.id)
 
     const { data: perfil } = await supabase
       .from('perfiles')
