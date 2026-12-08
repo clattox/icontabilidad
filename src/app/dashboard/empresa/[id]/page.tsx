@@ -1,9 +1,22 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Building2, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users } from 'lucide-react'
+import { ArrowLeft, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
 import type { Empresa, Movimiento, DocumentoCV } from '@/types'
+
+const MODULOS = [
+  { href: 'libro-cv', icon: Receipt, label: 'Libro Compras y Ventas', hint: 'Facturas y boletas' },
+  { href: 'f29', icon: Calculator, label: 'Propuesta F29', hint: 'Cálculo de IVA mensual' },
+  { href: 'caja', icon: FileText, label: 'Caja Americano', hint: 'Ver movimientos' },
+  { href: 'mayor', icon: BookOpen, label: 'Libro Mayor', hint: 'Ver por cuenta' },
+  { href: 'diario', icon: ScrollText, label: 'Libro Diario', hint: 'Orden cronológico' },
+  { href: 'balance', icon: BarChart2, label: 'Balance General', hint: 'Estado de resultados' },
+  { href: 'importar', icon: Upload, label: 'Importar Excel', hint: 'Cargar planilla existente' },
+  { href: 'resumen', icon: Table2, label: 'Resumen Mensual', hint: '12 meses por cuenta' },
+  { href: 'honorarios', icon: Award, label: 'Certificado Honorarios', hint: 'Por persona y año' },
+  { href: 'remuneraciones', icon: Users, label: 'Remuneraciones', hint: 'Trabajadores y liquidaciones' },
+] as const
 
 interface ActividadItem {
   id: string
@@ -81,158 +94,82 @@ export default async function EmpresaPage({
       {/* Breadcrumb */}
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         Mis Empresas
       </Link>
 
       {/* Header empresa */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center shrink-0">
-            <Building2 className="w-6 h-6 text-blue-600" />
-          </div>
-          <div className="flex-1">
-            <h1 className="text-xl font-bold text-gray-900">{emp.razon_social}</h1>
-            <p className="text-gray-500 text-sm">
-              RUT {emp.rut}
-              {emp.giro && <> · {emp.giro}</>}
-              {emp.ciudad && <> · {emp.ciudad}</>}
-            </p>
-          </div>
-          <Link
-            href={`/dashboard/empresa/${id}/cuentas`}
-            className="text-sm text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
-          >
-            Plan de Cuentas →
-          </Link>
+      <div className="flex items-start justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-display font-semibold text-ink">{emp.razon_social}</h1>
+          <p className="text-muted text-sm mt-1">
+            RUT {emp.rut}
+            {emp.giro && <> · {emp.giro}</>}
+            {emp.ciudad && <> · {emp.ciudad}</>}
+          </p>
         </div>
+        <Link
+          href={`/dashboard/empresa/${id}/cuentas`}
+          className="text-sm text-brand hover:text-brand-hover font-medium whitespace-nowrap pt-1
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+        >
+          Plan de Cuentas
+        </Link>
       </div>
 
       {/* Accesos rápidos */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
-        <Link
-          href={`/dashboard/empresa/${id}/libro-cv`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <Receipt className="w-6 h-6 text-rose-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Libro Compras y Ventas</h3>
-          <p className="text-gray-400 text-xs mt-1">Facturas y boletas</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/f29`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <Calculator className="w-6 h-6 text-cyan-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Propuesta F29</h3>
-          <p className="text-gray-400 text-xs mt-1">Cálculo de IVA mensual</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/caja`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <FileText className="w-6 h-6 text-blue-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Caja Americano</h3>
-          <p className="text-gray-400 text-xs mt-1">Ver movimientos</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/mayor`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <BookOpen className="w-6 h-6 text-green-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Libro Mayor</h3>
-          <p className="text-gray-400 text-xs mt-1">Ver por cuenta</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/diario`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <ScrollText className="w-6 h-6 text-indigo-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Libro Diario</h3>
-          <p className="text-gray-400 text-xs mt-1">Orden cronológico</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/balance`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <BarChart2 className="w-6 h-6 text-purple-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Balance General</h3>
-          <p className="text-gray-400 text-xs mt-1">Estado de resultados</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/importar`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <Upload className="w-6 h-6 text-amber-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Importar Excel</h3>
-          <p className="text-gray-400 text-xs mt-1">Cargar planilla existente</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/resumen`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <Table2 className="w-6 h-6 text-teal-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Resumen Mensual</h3>
-          <p className="text-gray-400 text-xs mt-1">12 meses por cuenta</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/honorarios`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <Award className="w-6 h-6 text-fuchsia-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Certificado Honorarios</h3>
-          <p className="text-gray-400 text-xs mt-1">Por persona y año</p>
-        </Link>
-        <Link
-          href={`/dashboard/empresa/${id}/remuneraciones`}
-          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
-            hover:shadow-sm transition-all"
-        >
-          <Users className="w-6 h-6 text-orange-500 mb-3" />
-          <h3 className="font-semibold text-gray-900 text-sm">Remuneraciones</h3>
-          <p className="text-gray-400 text-xs mt-1">Trabajadores y liquidaciones</p>
-        </Link>
+      <div className="bg-surface rounded-card border border-border divide-y divide-border sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-5 mb-8">
+        {MODULOS.map(({ href, icon: Icon, label, hint }) => (
+          <Link
+            key={href}
+            href={`/dashboard/empresa/${id}/${href}`}
+            className="flex sm:flex-col items-center sm:items-start gap-3 sm:gap-0 px-4 py-3.5 sm:p-5
+              hover:bg-background active:bg-border/30 transition-colors
+              focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            <Icon className="w-5 h-5 text-muted sm:mb-3 shrink-0" />
+            <div className="min-w-0">
+              <h3 className="font-medium text-ink text-sm">{label}</h3>
+              <p className="text-muted text-xs mt-0.5">{hint}</p>
+            </div>
+          </Link>
+        ))}
       </div>
 
       {/* Actividad reciente */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+      <div className="bg-surface rounded-card border border-border p-6 mb-6">
         <div className="flex items-center gap-2 mb-4">
-          <History className="w-4 h-4 text-gray-400" />
-          <h2 className="font-semibold text-gray-900">Actividad reciente</h2>
+          <History className="w-4 h-4 text-muted" />
+          <h2 className="font-semibold text-ink">Actividad reciente</h2>
         </div>
         {actividad.length === 0 ? (
-          <p className="text-gray-400 text-sm">Aún no hay movimientos ni documentos registrados.</p>
+          <p className="text-muted text-sm">Aún no hay movimientos ni documentos registrados.</p>
         ) : (
-          <div className="space-y-1">
+          <div className="divide-y divide-border -mx-3">
             {actividad.map((a) => (
               <div
                 key={a.id}
-                className="flex items-center justify-between py-2.5 px-3 rounded-lg hover:bg-gray-50"
+                className="flex items-center justify-between py-2.5 px-3 hover:bg-background transition-colors"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
-                    className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${
-                      a.esNuevo ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'
+                    className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-pill border ${
+                      a.esNuevo
+                        ? 'bg-success/[0.08] text-success border-success/20'
+                        : 'bg-background text-muted border-border'
                     }`}
                   >
                     {a.esNuevo ? 'Nuevo' : 'Editado'}
                   </span>
-                  <span className="text-sm text-gray-700 truncate">{a.descripcion}</span>
+                  <span className="text-sm text-ink truncate">{a.descripcion}</span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-sm text-gray-900 font-medium">{formatCLP(a.monto)}</span>
-                  <span className="text-xs text-gray-400 w-24 text-right">
+                  <span className="text-sm text-ink font-medium tabular-nums">{formatCLP(a.monto)}</span>
+                  <span className="text-xs text-muted w-24 text-right tabular-nums">
                     {new Date(a.fecha).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -243,32 +180,31 @@ export default async function EmpresaPage({
       </div>
 
       {/* Períodos */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
-        <h2 className="font-semibold text-gray-900 mb-4">Períodos contables</h2>
+      <div className="bg-surface rounded-card border border-border p-6">
+        <h2 className="font-semibold text-ink mb-4">Períodos contables</h2>
         {!periodos || periodos.length === 0 ? (
-          <p className="text-gray-400 text-sm">No hay períodos registrados.</p>
+          <p className="text-muted text-sm">No hay períodos registrados.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border -mx-3">
             {periodos.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between py-3 px-4
-                  bg-gray-50 rounded-lg"
+                className="flex items-center justify-between py-3 px-3"
               >
                 <div>
-                  <span className="font-medium text-gray-900">{p.anio}</span>
+                  <span className="font-medium text-ink tabular-nums">{p.anio}</span>
                   {p.anio === anioActual && (
-                    <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                    <span className="ml-2 text-xs bg-brand/[0.08] text-brand px-2 py-0.5 rounded-pill">
                       Año en curso
                     </span>
                   )}
                   {p.cerrado && (
-                    <span className="ml-2 text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full">
+                    <span className="ml-2 text-xs bg-background text-muted px-2 py-0.5 rounded-pill border border-border">
                       Cerrado
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-gray-400">12 meses</span>
+                <span className="text-xs text-muted">12 meses</span>
               </div>
             ))}
           </div>

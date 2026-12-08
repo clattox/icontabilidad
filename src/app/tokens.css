@@ -1,0 +1,83 @@
+@theme static {
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-display-s: 1.25rem;
+  --text-display: 1.5rem;
+  --text-section: 1.0625rem;
+  --text-title: 0.9375rem;
+  --text-lead: 0.9375rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Brand palette — iContabilidad (financiero, sobrio, editorial) */
+  --color-brand: oklch(29% 0.13 266);        /* #002476 — coherente con el ícono/manifest */
+  --color-brand-hover: oklch(36% 0.14 266);  /* un paso más claro para hover */
+  --color-ink: oklch(22% 0.015 270);
+  --color-muted: oklch(50% 0.015 270);
+  --color-surface: oklch(100% 0 0);
+  --color-background: oklch(97.5% 0.003 270);
+  --color-border: oklch(90% 0.004 270);
+  --color-success: oklch(50% 0.12 150);
+  --color-danger: oklch(48% 0.17 25);
+  --color-warning: oklch(58% 0.14 70);
+
+  /* Alias a los nombres que usa base.css / las utilidades de Tailwind */
+  --color-accent: var(--color-brand);
+  --color-accent-hover: var(--color-brand-hover);
+  --color-accent-ink: oklch(100% 0 0);
+  --color-paper: var(--color-background);
+  --color-paper-2: var(--color-surface);
+  --color-paper-3: oklch(95.5% 0.004 270);
+  --color-ink-2: var(--color-muted);
+  --color-rule: var(--color-border);
+  --color-error: var(--color-danger);
+  --color-focus: var(--color-brand);
+
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-body);
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+  --shadow-elevated: 0 8px 24px -8px oklch(22% 0.02 270 / 0.18);
+  --tracking-display: -0.01em;
+}
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+  --rule-hair: 1px;
+}
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }

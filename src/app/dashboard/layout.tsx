@@ -22,7 +22,7 @@ export default async function DashboardLayout({
     .single()
 
   return (
-    <div className="min-h-screen bg-gray-50 print:bg-white">
+    <div className="min-h-screen bg-background print:bg-white">
       <div className="print:hidden">
         <Navbar perfil={perfil} />
       </div>
