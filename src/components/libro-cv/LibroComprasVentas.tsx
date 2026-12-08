@@ -187,12 +187,13 @@ export default function LibroComprasVentas({
             <button
               key={numero}
               onClick={() => setMes(numero)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-control text-xs transition-colors
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                 mes === numero
-                  ? 'bg-gray-900 text-white'
+                  ? 'bg-brand text-white font-medium'
                   : tieneDatos
-                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                    : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'
+                    ? 'bg-surface border border-border text-ink font-medium hover:bg-background'
+                    : 'bg-surface border border-border text-muted hover:bg-background'
               }`}
             >
               {nombre.slice(0, 3)}
@@ -202,21 +203,22 @@ export default function LibroComprasVentas({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-gray-500">
+        <h2 className="text-sm font-medium text-muted">
           {MESES[mes - 1]} {anio}
         </h2>
         <div className="relative print:hidden">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
           <input
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar por RUT, razón social o folio..."
-            className="w-64 rounded-lg border border-gray-300 py-1.5 pl-8 pr-7 text-sm"
+            className="w-64 rounded-control border border-border bg-surface py-1.5 pl-8 pr-7 text-sm text-ink placeholder:text-muted
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           />
           {busqueda && (
             <button
               onClick={() => setBusqueda('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -238,7 +240,6 @@ export default function LibroComprasVentas({
       {/* Ventas */}
       <Seccion
         titulo="Ventas"
-        color="green"
         docs={ventasFiltradas}
         totales={totalesVentas}
         totalesSonDeTodoElMes={ventasFiltradas.length !== ventas.length}
@@ -264,7 +265,6 @@ export default function LibroComprasVentas({
       {/* Compras */}
       <Seccion
         titulo="Compras"
-        color="amber"
         docs={comprasFiltradas}
         totales={totalesCompras}
         totalesSonDeTodoElMes={comprasFiltradas.length !== compras.length}
@@ -292,7 +292,6 @@ export default function LibroComprasVentas({
 
 function Seccion({
   titulo,
-  color,
   docs,
   totales,
   totalesSonDeTodoElMes,
@@ -301,7 +300,6 @@ function Seccion({
   editandoId,
 }: {
   titulo: string
-  color: 'green' | 'amber'
   docs: DocumentoCV[]
   totales: ReturnType<typeof sumarTotales>
   totalesSonDeTodoElMes?: boolean
@@ -309,21 +307,22 @@ function Seccion({
   onEditar: (doc: DocumentoCV) => void
   editandoId: string | null
 }) {
-  const bg = color === 'green' ? 'bg-green-50/50' : 'bg-amber-50/50'
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-      <div className={`px-5 py-4 border-b border-gray-100 ${bg} flex items-center justify-between`}>
-        <h2 className="font-semibold text-gray-900 text-sm">{titulo}</h2>
+    <div className="bg-surface rounded-card border border-border overflow-hidden">
+      <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 className="font-semibold text-ink text-sm">{titulo}</h2>
         <button
           onClick={onAgregar}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 print:hidden"
+          className="inline-flex items-center gap-1.5 rounded-control bg-brand px-3 py-1.5 text-xs font-medium text-white
+            hover:bg-brand-hover active:bg-brand-hover transition-colors print:hidden
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
         >
           <Plus className="h-3.5 w-3.5" />
           Agregar documento
         </button>
       </div>
       {docs.length === 0 ? (
-        <p className="text-gray-400 text-sm px-5 py-6">
+        <p className="text-muted text-sm px-5 py-6">
           {totalesSonDeTodoElMes
             ? 'Ningún documento coincide con la búsqueda'
             : 'Sin documentos registrados este mes'}
@@ -332,7 +331,7 @@ function Seccion({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-400 text-xs border-b border-gray-100">
+              <tr className="text-left text-muted text-xs border-b border-border">
                 <th className="px-5 py-2 font-medium">Fecha</th>
                 <th className="px-3 py-2 font-medium">Documento</th>
                 <th className="px-3 py-2 font-medium">Folio</th>
@@ -350,41 +349,42 @@ function Seccion({
                 return (
                   <tr
                     key={d.id}
-                    className={`border-b border-gray-100 last:border-0 ${
-                      editandoId === d.id ? 'bg-blue-50/50' : ''
+                    className={`border-b border-border last:border-0 transition-colors ${
+                      editandoId === d.id ? 'bg-brand/[0.05]' : ''
                     }`}
                   >
-                    <td className="px-5 py-2.5 text-gray-700 whitespace-nowrap">{d.fecha}</td>
-                    <td className="px-3 py-2.5 text-gray-700">
+                    <td className="px-5 py-2.5 text-ink whitespace-nowrap tabular-nums">{d.fecha}</td>
+                    <td className="px-3 py-2.5 text-ink">
                       {TIPOS_DOC.find((t) => t.value === d.tipo_doc)?.label}
                     </td>
-                    <td className="px-3 py-2.5 text-gray-500">{d.folio || '—'}</td>
-                    <td className="px-3 py-2.5 text-gray-700">
+                    <td className="px-3 py-2.5 text-muted tabular-nums">{d.folio || '—'}</td>
+                    <td className="px-3 py-2.5 text-ink">
                       {d.rut_contraparte || '—'}
                       {d.razon_social_contraparte && (
-                        <span className="text-gray-400"> · {d.razon_social_contraparte}</span>
+                        <span className="text-muted"> · {d.razon_social_contraparte}</span>
                       )}
                     </td>
-                    <td className={`px-3 py-2.5 text-right ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                    <td className={`px-3 py-2.5 text-right tabular-nums ${esCredito ? 'text-danger' : 'text-ink'}`}>
                       {esCredito && '-'}
                       {formatCLP(d.neto)}
                     </td>
-                    <td className={`px-3 py-2.5 text-right ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                    <td className={`px-3 py-2.5 text-right tabular-nums ${esCredito ? 'text-danger' : 'text-ink'}`}>
                       {esCredito && '-'}
                       {formatCLP(d.exento)}
                     </td>
-                    <td className={`px-3 py-2.5 text-right ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                    <td className={`px-3 py-2.5 text-right tabular-nums ${esCredito ? 'text-danger' : 'text-ink'}`}>
                       {esCredito && '-'}
                       {formatCLP(d.iva)}
                     </td>
-                    <td className={`px-3 py-2.5 text-right font-medium ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                    <td className={`px-3 py-2.5 text-right font-medium tabular-nums ${esCredito ? 'text-danger' : 'text-ink'}`}>
                       {esCredito && '-'}
                       {formatCLP(d.total)}
                     </td>
                     <td className="px-5 py-2.5 text-right print:hidden">
                       <button
                         onClick={() => onEditar(d)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-blue-600"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-brand
+                          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                         title="Editar documento"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -394,17 +394,17 @@ function Seccion({
                   </tr>
                 )
               })}
-              <tr className="bg-gray-50">
-                <td className="px-5 py-2.5 font-semibold text-gray-900" colSpan={4}>
+              <tr className="bg-background">
+                <td className="px-5 py-2.5 font-semibold text-ink" colSpan={4}>
                   Total {titulo}
                   {totalesSonDeTodoElMes && (
-                    <span className="ml-1.5 font-normal text-gray-400">(mes completo, sin filtro)</span>
+                    <span className="ml-1.5 font-normal text-muted">(mes completo, sin filtro)</span>
                   )}
                 </td>
-                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.neto)}</td>
-                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.exento)}</td>
-                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.iva)}</td>
-                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.total)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold text-ink tabular-nums">{formatCLP(totales.neto)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold text-ink tabular-nums">{formatCLP(totales.exento)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold text-ink tabular-nums">{formatCLP(totales.iva)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold text-ink tabular-nums">{formatCLP(totales.total)}</td>
                 <td className="print:hidden"></td>
               </tr>
             </tbody>
@@ -437,18 +437,22 @@ function FormDocumento({
   onCancelar: () => void
 }) {
   const esExenta = form.tipo_doc === 'factura_exenta'
+  const inputCls =
+    'rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm transition-colors ' +
+    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]'
+  const labelCls = 'mb-1 block text-xs font-medium text-muted'
   return (
     <form
       onSubmit={onSubmit}
-      className="rounded-xl border border-gray-200 bg-white p-4 space-y-3 print:hidden"
+      className="rounded-card border border-border bg-surface p-4 space-y-3 print:hidden"
     >
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">Tipo documento</label>
+          <label className={labelCls}>Tipo documento</label>
           <select
             value={form.tipo_doc}
             onChange={(e) => onCambiaTipoDoc(e.target.value as TipoDocumentoCV)}
-            className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            className={inputCls}
           >
             {TIPOS_DOC.map((t) => (
               <option key={t.value} value={t.value}>
@@ -458,45 +462,45 @@ function FormDocumento({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">Fecha</label>
+          <label className={labelCls}>Fecha</label>
           <input
             type="date"
             value={form.fecha}
             onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
-            className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            className={inputCls}
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">Folio</label>
+          <label className={labelCls}>Folio</label>
           <input
             value={form.folio}
             onChange={(e) => setForm((f) => ({ ...f, folio: e.target.value }))}
-            className="w-24 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            className={`w-24 ${inputCls}`}
           />
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">RUT contraparte</label>
+          <label className={labelCls}>RUT contraparte</label>
           <input
             value={form.rut_contraparte}
             onChange={(e) => setForm((f) => ({ ...f, rut_contraparte: e.target.value }))}
-            className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            className={`w-32 ${inputCls} placeholder:text-muted`}
             placeholder="12.345.678-9"
           />
         </div>
         <div className="flex-1 min-w-[160px]">
-          <label className="mb-1 block text-xs font-medium text-gray-500">Razón social</label>
+          <label className={labelCls}>Razón social</label>
           <input
             value={form.razon_social_contraparte}
             onChange={(e) => setForm((f) => ({ ...f, razon_social_contraparte: e.target.value }))}
-            className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            className={`w-full ${inputCls}`}
           />
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">
+          <label className={labelCls}>
             {esExenta ? 'Monto exento' : 'Neto'}
           </label>
           <input
@@ -507,44 +511,47 @@ function FormDocumento({
                 ? setForm((f) => ({ ...f, exento: e.target.value, total: String((Number(e.target.value) || 0)) }))
                 : onCambiaNeto(e.target.value)
             }
-            className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            className={`w-32 ${inputCls} tabular-nums`}
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">IVA</label>
+          <label className={labelCls}>IVA</label>
           <input
             type="number"
             value={form.iva}
             disabled={esExenta}
             onChange={(e) => setForm((f) => ({ ...f, iva: e.target.value }))}
-            className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm disabled:bg-gray-100"
+            className={`w-28 ${inputCls} tabular-nums disabled:bg-background disabled:text-muted`}
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">Total</label>
+          <label className={labelCls}>Total</label>
           <input
             type="number"
             value={form.total}
             onChange={(e) => setForm((f) => ({ ...f, total: e.target.value }))}
-            className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            className={`w-32 ${inputCls} tabular-nums`}
           />
         </div>
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-control bg-brand px-4 py-1.5 text-sm font-medium text-white
+            hover:bg-brand-hover active:bg-brand-hover transition-colors disabled:opacity-50
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editando ? 'Guardar cambios' : 'Guardar'}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : editando ? 'Guardar cambios' : 'Guardar'}
         </button>
         <button
           type="button"
           onClick={onCancelar}
-          className="text-sm text-gray-500 hover:text-gray-700"
+          className="text-sm text-muted hover:text-ink
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
         >
           Cancelar
         </button>
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
     </form>
   )
 }

@@ -52,32 +52,34 @@ export default async function LibroCVPage({
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         {emp.razon_social}
       </Link>
 
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Libro de Compras y Ventas</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-display font-semibold text-ink">Libro de Compras y Ventas</h1>
+          <p className="text-muted text-sm mt-1">
             Registro de facturas, boletas y notas para calcular el IVA · Período {periodoActivo.anio}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {periodos && periodos.length > 1 && (
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               {(periodos as Periodo[]).map((p) => (
                 <Link
                   key={p.id}
                   href={`/dashboard/empresa/${id}/libro-cv?periodo=${p.anio}`}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-control text-sm font-medium transition-colors
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                     p.id === periodoActivo.id
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                      ? 'bg-brand text-white'
+                      : 'bg-surface border border-border text-muted hover:bg-background'
                   }`}
                 >
                   {p.anio}
@@ -87,7 +89,9 @@ export default async function LibroCVPage({
           )}
           <Link
             href={`/dashboard/empresa/${id}/libro-cv/importar?periodo=${periodoActivo.anio}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
+              hover:bg-background active:bg-border/30 transition-colors
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             <Upload className="h-3.5 w-3.5" />
             Importar Excel

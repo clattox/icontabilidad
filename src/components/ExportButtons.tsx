@@ -29,14 +29,18 @@ export default function ExportButtons({
     <div className="flex gap-2 print:hidden">
       <button
         onClick={descargarExcel}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
+          hover:bg-background active:bg-border/30 transition-colors
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <Download className="h-3.5 w-3.5" />
         Excel
       </button>
       <button
         onClick={imprimir}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
+          hover:bg-background active:bg-border/30 transition-colors
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <Printer className="h-3.5 w-3.5" />
         Imprimir / PDF
