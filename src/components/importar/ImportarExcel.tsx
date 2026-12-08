@@ -316,13 +316,13 @@ export default function ImportarExcel({
                     Object.entries(f.montos).map(([cat, m], j) => (
                       <tr key={`${f.filaExcel}-${j}`} className="border-t border-gray-100">
                         <td className="py-1.5 pr-3 text-gray-400">{f.filaExcel}</td>
-                        <td className="py-1.5 pr-3">{f.fecha ?? '⚠️ sin fecha'}</td>
-                        <td className="py-1.5 pr-3">{f.detalle}</td>
-                        <td className="py-1.5 pr-3">{cat}</td>
-                        <td className="py-1.5 pr-3 text-right">
+                        <td className="py-1.5 pr-3 text-gray-900">{f.fecha ?? '⚠️ sin fecha'}</td>
+                        <td className="py-1.5 pr-3 text-gray-900">{f.detalle}</td>
+                        <td className="py-1.5 pr-3 text-gray-900">{cat}</td>
+                        <td className="py-1.5 pr-3 text-right text-gray-900">
                           {m.debe ? formatCLP(m.debe) : ''}
                         </td>
-                        <td className="py-1.5 text-right">
+                        <td className="py-1.5 text-right text-gray-900">
                           {m.haber ? formatCLP(m.haber) : ''}
                         </td>
                       </tr>
