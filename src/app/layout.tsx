@@ -4,6 +4,11 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'iContabilidad — Contabilidad para microempresas chilenas',
   description: 'Plataforma de contabilidad simplificada para contadores y microempresas chilenas',
+  manifest: '/manifest.json',
+}
+
+export const viewport = {
+  themeColor: '#002476',
 }
 
 export default function RootLayout({

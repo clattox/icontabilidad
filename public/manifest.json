@@ -1,0 +1,12 @@
+{
+  "name": "iContabilidad",
+  "short_name": "iContabilidad",
+  "icons": [
+    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "theme_color": "#002476",
+  "background_color": "#002476",
+  "display": "standalone"
+}
