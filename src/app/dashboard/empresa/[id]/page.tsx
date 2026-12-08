@@ -57,6 +57,12 @@ export default async function EmpresaPage({
               {emp.ciudad && <> · {emp.ciudad}</>}
             </p>
           </div>
+          <Link
+            href={`/dashboard/empresa/${id}/cuentas`}
+            className="text-sm text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+          >
+            Plan de Cuentas →
+          </Link>
         </div>
       </div>
 

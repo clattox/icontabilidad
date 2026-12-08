@@ -14,6 +14,16 @@ import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle } from '
 
 type Paso = 'subir' | 'mapear' | 'confirmando' | 'listo'
 
+/** Heurística simple para sugerir el tipo de cuenta según el nombre de la categoría del Excel */
+function adivinarTipo(nombre: string): PlanCuenta['tipo'] {
+  const n = nombre.toUpperCase()
+  const activo = ['CAJA', 'BANCO', 'MERCADER', 'VEHICULO', 'MAQUINARIA', 'ENVASE', 'TESOR', 'EXISTENCIA', 'CLIENTE', 'SUCURSAL']
+  const pasivo = ['PRESTAMO', 'CAPITAL', 'PROVEEDOR', 'ACREEDOR', 'A.F.P', 'AFP', 'I.N.P', 'INP', 'LEYES SOCIALES', 'RTE.', 'RETENC', 'PATENTE', 'IVA']
+  if (activo.some((k) => n.includes(k))) return 'activo'
+  if (pasivo.some((k) => n.includes(k))) return 'pasivo'
+  return 'resultado'
+}
+
 export default function ImportarExcel({
   empresaId,
   periodoId,
@@ -35,6 +45,8 @@ export default function ImportarExcel({
   const [resultado, setResultado] = useState<ResultadoParseo | null>(null)
   // nombre de categoria del excel -> id de cuenta existente, o '' para crear nueva
   const [mapeo, setMapeo] = useState<Record<string, string>>({})
+  // nombre de categoria -> tipo de cuenta a crear (solo aplica cuando mapeo[cat] === '')
+  const [tipoPorCategoria, setTipoPorCategoria] = useState<Record<string, PlanCuenta['tipo']>>({})
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const [resumenImport, setResumenImport] = useState<{ movimientos: number; cuentasCreadas: number } | null>(null)
@@ -69,13 +81,16 @@ export default function ImportarExcel({
       setResultado(res)
       // mapeo inicial: buscar coincidencia por nombre con cuentas existentes
       const inicial: Record<string, string> = {}
+      const tiposIniciales: Record<string, PlanCuenta['tipo']> = {}
       for (const cat of res.categorias) {
         const match = cuentasExistentes.find(
           (c) => c.nombre.trim().toUpperCase() === cat.nombre.trim().toUpperCase()
         )
         inicial[cat.nombre] = match ? match.id : ''
+        tiposIniciales[cat.nombre] = adivinarTipo(cat.nombre)
       }
       setMapeo(inicial)
+      setTipoPorCategoria(tiposIniciales)
       setPaso('mapear')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al analizar la hoja')
@@ -114,7 +129,7 @@ export default function ImportarExcel({
             empresa_id: empresaId,
             codigo,
             nombre: cat.nombre,
-            tipo: 'resultado' as const,
+            tipo: tipoPorCategoria[cat.nombre] ?? ('resultado' as const),
             activa: true,
           }
         })
@@ -276,20 +291,40 @@ export default function ImportarExcel({
                       {cat.filasConMonto} fila{cat.filasConMonto !== 1 ? 's' : ''} con monto
                     </p>
                   </div>
-                  <select
-                    value={mapeo[cat.nombre] ?? ''}
-                    onChange={(e) =>
-                      setMapeo((prev) => ({ ...prev, [cat.nombre]: e.target.value }))
-                    }
-                    className="w-64 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-                  >
-                    <option value="">➕ Crear cuenta nueva &quot;{cat.nombre}&quot;</option>
-                    {cuentasExistentes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.codigo} · {c.nombre}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={mapeo[cat.nombre] ?? ''}
+                      onChange={(e) =>
+                        setMapeo((prev) => ({ ...prev, [cat.nombre]: e.target.value }))
+                      }
+                      className="w-64 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                    >
+                      <option value="">➕ Crear cuenta nueva &quot;{cat.nombre}&quot;</option>
+                      {cuentasExistentes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.codigo} · {c.nombre}
+                        </option>
+                      ))}
+                    </select>
+                    {!mapeo[cat.nombre] && (
+                      <select
+                        value={tipoPorCategoria[cat.nombre] ?? 'resultado'}
+                        onChange={(e) =>
+                          setTipoPorCategoria((prev) => ({
+                            ...prev,
+                            [cat.nombre]: e.target.value as PlanCuenta['tipo'],
+                          }))
+                        }
+                        className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                        title="Tipo de la cuenta nueva"
+                      >
+                        <option value="activo">Activo</option>
+                        <option value="pasivo">Pasivo</option>
+                        <option value="resultado">Resultado</option>
+                        <option value="orden">Orden</option>
+                      </select>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
