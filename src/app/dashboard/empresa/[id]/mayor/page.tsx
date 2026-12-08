@@ -84,8 +84,9 @@ export default async function LibroMayorPage({
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         {emp.razon_social}
@@ -93,8 +94,8 @@ export default async function LibroMayorPage({
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Libro Mayor</h1>
-          <p className="text-gray-500 text-sm mt-1">Período {periodoActivo.anio}</p>
+          <h1 className="text-display font-semibold text-ink">Libro Mayor</h1>
+          <p className="text-muted text-sm mt-1">Período {periodoActivo.anio}</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -104,10 +105,11 @@ export default async function LibroMayorPage({
                 <Link
                   key={p.id}
                   href={`/dashboard/empresa/${id}/mayor?periodo=${p.anio}`}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-control text-sm font-medium transition-colors
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                     p.id === periodoActivo.id
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                      ? 'bg-brand text-white'
+                      : 'bg-surface border border-border text-muted hover:bg-background'
                   }`}
                 >
                   {p.anio}
@@ -155,16 +157,17 @@ export default async function LibroMayorPage({
 
       {!cuentaActiva ? (
         // Vista resumen: todas las cuentas con sus totales
-        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+        <div className="bg-surface rounded-card border border-border overflow-hidden">
           {resumenPorCuenta.every((r) => r.movimientos.length === 0) ? (
             <div className="text-center py-16">
-              <BookOpen className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-500 text-sm">
+              <BookOpen className="w-10 h-10 text-muted mx-auto mb-3" />
+              <p className="text-muted text-sm">
                 Aún no hay movimientos registrados en este período
               </p>
               <Link
                 href={`/dashboard/empresa/${id}/caja`}
-                className="inline-block mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                className="inline-block mt-4 text-sm text-brand hover:text-brand-hover font-medium
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 Ir a Caja Americano a registrar movimientos
               </Link>
@@ -173,7 +176,7 @@ export default async function LibroMayorPage({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
+                  <tr className="border-b border-border text-left text-xs text-muted">
                     <th className="px-4 py-3 font-medium">Cuenta</th>
                     <th className="px-4 py-3 font-medium text-right">Movimientos</th>
                     <th className="px-4 py-3 font-medium text-right">Total Debe</th>
@@ -185,23 +188,24 @@ export default async function LibroMayorPage({
                   {resumenPorCuenta
                     .filter((r) => r.movimientos.length > 0)
                     .map((r) => (
-                      <tr key={r.cuenta.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
+                      <tr key={r.cuenta.id} className="border-b border-border last:border-0 hover:bg-background transition-colors">
                         <td className="px-4 py-3">
                           <Link
                             href={`/dashboard/empresa/${id}/mayor?periodo=${periodoActivo.anio}&cuenta=${r.cuenta.id}`}
-                            className="text-gray-900 font-medium hover:text-blue-600"
+                            className="text-ink font-medium hover:text-brand
+                              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                           >
                             {r.cuenta.codigo} · {r.cuenta.nombre}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 text-right text-gray-500">{r.movimientos.length}</td>
-                        <td className="px-4 py-3 text-right text-green-600 font-medium">
+                        <td className="px-4 py-3 text-right text-muted tabular-nums">{r.movimientos.length}</td>
+                        <td className="px-4 py-3 text-right text-success font-medium tabular-nums">
                           {r.totalDebe > 0 ? formatCLP(r.totalDebe) : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right text-red-600 font-medium">
+                        <td className="px-4 py-3 text-right text-danger font-medium tabular-nums">
                           {r.totalHaber > 0 ? formatCLP(r.totalHaber) : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right text-gray-900 font-medium">
+                        <td className="px-4 py-3 text-right text-ink font-medium tabular-nums">
                           {formatCLP(r.saldo)}
                         </td>
                       </tr>
@@ -216,43 +220,44 @@ export default async function LibroMayorPage({
         <div>
           <Link
             href={`/dashboard/empresa/${id}/mayor?periodo=${periodoActivo.anio}`}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500
-              hover:text-gray-900 transition-colors mb-4"
+            className="inline-flex items-center gap-1.5 text-sm text-muted
+              hover:text-ink transition-colors mb-4
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             <ArrowLeft className="w-4 h-4" />
             Todas las cuentas
           </Link>
 
-          <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
-            <h2 className="font-semibold text-gray-900">
+          <div className="bg-surface rounded-card border border-border p-6 mb-6">
+            <h2 className="font-semibold text-ink">
               {cuentaActiva.cuenta.codigo} · {cuentaActiva.cuenta.nombre}
             </h2>
             <div className="grid grid-cols-3 gap-4 mt-4">
               <div>
-                <p className="text-xs text-gray-500">Total Debe</p>
-                <p className="text-lg font-bold text-green-600">{formatCLP(cuentaActiva.totalDebe)}</p>
+                <p className="text-xs text-muted">Total Debe</p>
+                <p className="text-lg font-semibold text-success tabular-nums">{formatCLP(cuentaActiva.totalDebe)}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Total Haber</p>
-                <p className="text-lg font-bold text-red-600">{formatCLP(cuentaActiva.totalHaber)}</p>
+                <p className="text-xs text-muted">Total Haber</p>
+                <p className="text-lg font-semibold text-danger tabular-nums">{formatCLP(cuentaActiva.totalHaber)}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Saldo</p>
-                <p className="text-lg font-bold text-gray-900">{formatCLP(cuentaActiva.saldo)}</p>
+                <p className="text-xs text-muted">Saldo</p>
+                <p className="text-lg font-semibold text-ink tabular-nums">{formatCLP(cuentaActiva.saldo)}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+          <div className="bg-surface rounded-card border border-border overflow-hidden">
             {cuentaActiva.movimientos.length === 0 ? (
               <div className="text-center py-16">
-                <p className="text-gray-500 text-sm">Sin movimientos en esta cuenta</p>
+                <p className="text-muted text-sm">Sin movimientos en esta cuenta</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
+                    <tr className="border-b border-border text-left text-xs text-muted">
                       <th className="px-4 py-3 font-medium">Fecha</th>
                       <th className="px-4 py-3 font-medium">N°</th>
                       <th className="px-4 py-3 font-medium">Detalle</th>
@@ -263,19 +268,19 @@ export default async function LibroMayorPage({
                   </thead>
                   <tbody>
                     {cuentaActiva.movimientos.map((m) => (
-                      <tr key={m.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
-                        <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                      <tr key={m.id} className="border-b border-border last:border-0 hover:bg-background transition-colors">
+                        <td className="px-4 py-3 text-muted whitespace-nowrap tabular-nums">
                           {new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL')}
                         </td>
-                        <td className="px-4 py-3 text-gray-500">{m.n_comprobante || '—'}</td>
-                        <td className="px-4 py-3 text-gray-900">{m.detalle}</td>
-                        <td className="px-4 py-3 text-right text-green-600 font-medium">
+                        <td className="px-4 py-3 text-muted tabular-nums">{m.n_comprobante || '—'}</td>
+                        <td className="px-4 py-3 text-ink">{m.detalle}</td>
+                        <td className="px-4 py-3 text-right text-success font-medium tabular-nums">
                           {m.debe > 0 ? formatCLP(m.debe) : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right text-red-600 font-medium">
+                        <td className="px-4 py-3 text-right text-danger font-medium tabular-nums">
                           {m.haber > 0 ? formatCLP(m.haber) : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right text-gray-900 font-medium whitespace-nowrap">
+                        <td className="px-4 py-3 text-right text-ink font-medium whitespace-nowrap tabular-nums">
                           {formatCLP(m.saldoAcumulado)}
                         </td>
                       </tr>
