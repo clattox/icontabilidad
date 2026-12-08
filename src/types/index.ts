@@ -58,6 +58,33 @@ export interface Movimiento {
   updated_at: string
 }
 
+export type TipoDocumentoCV =
+  | 'factura'
+  | 'factura_exenta'
+  | 'boleta'
+  | 'nota_credito'
+  | 'nota_debito'
+  | 'otro'
+
+export interface DocumentoCV {
+  id: string
+  empresa_id: string
+  periodo_id: string
+  tipo: 'compra' | 'venta'
+  tipo_doc: TipoDocumentoCV
+  fecha: string
+  mes: number
+  folio: string | null
+  rut_contraparte: string | null
+  razon_social_contraparte: string | null
+  neto: number
+  exento: number
+  iva: number
+  total: number
+  created_at: string
+  updated_at: string
+}
+
 export interface FactorSii {
   id: string
   anio: number

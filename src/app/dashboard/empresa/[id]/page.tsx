@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Building2, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2 } from 'lucide-react'
+import { ArrowLeft, Building2, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator } from 'lucide-react'
 import { MESES } from '@/lib/utils'
 import type { Empresa } from '@/types'
 
@@ -68,6 +68,24 @@ export default async function EmpresaPage({
 
       {/* Accesos rápidos */}
       <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+        <Link
+          href={`/dashboard/empresa/${id}/libro-cv`}
+          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
+            hover:shadow-sm transition-all"
+        >
+          <Receipt className="w-6 h-6 text-rose-500 mb-3" />
+          <h3 className="font-semibold text-gray-900 text-sm">Libro Compras y Ventas</h3>
+          <p className="text-gray-400 text-xs mt-1">Facturas y boletas</p>
+        </Link>
+        <Link
+          href={`/dashboard/empresa/${id}/f29`}
+          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
+            hover:shadow-sm transition-all"
+        >
+          <Calculator className="w-6 h-6 text-cyan-500 mb-3" />
+          <h3 className="font-semibold text-gray-900 text-sm">Propuesta F29</h3>
+          <p className="text-gray-400 text-xs mt-1">Cálculo de IVA mensual</p>
+        </Link>
         <Link
           href={`/dashboard/empresa/${id}/caja`}
           className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300

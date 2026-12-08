@@ -1,0 +1,451 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { Plus, Loader2 } from 'lucide-react'
+import { formatCLP, MESES } from '@/lib/utils'
+import { TASA_IVA, TIPOS_DOC, sumarTotales } from '@/lib/iva'
+import ExportButtons from '@/components/ExportButtons'
+import type { DocumentoCV, TipoDocumentoCV } from '@/types'
+
+const FORM_VACIO = {
+  tipo: 'venta' as 'compra' | 'venta',
+  tipo_doc: 'factura' as TipoDocumentoCV,
+  fecha: '',
+  folio: '',
+  rut_contraparte: '',
+  razon_social_contraparte: '',
+  neto: '',
+  exento: '',
+  iva: '',
+  total: '',
+}
+
+export default function LibroComprasVentas({
+  empresaId,
+  periodoId,
+  anio,
+  documentos,
+  mesInicial,
+}: {
+  empresaId: string
+  periodoId: string
+  anio: number
+  documentos: DocumentoCV[]
+  mesInicial: number
+}) {
+  const router = useRouter()
+  const supabase = createClient()
+  const [mes, setMes] = useState(mesInicial)
+  const [showForm, setShowForm] = useState<'compra' | 'venta' | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [form, setForm] = useState(FORM_VACIO)
+
+  const delMes = useMemo(() => documentos.filter((d) => d.mes === mes), [documentos, mes])
+  const compras = useMemo(
+    () => delMes.filter((d) => d.tipo === 'compra').sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    [delMes]
+  )
+  const ventas = useMemo(
+    () => delMes.filter((d) => d.tipo === 'venta').sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    [delMes]
+  )
+  const totalesCompras = useMemo(() => sumarTotales(compras), [compras])
+  const totalesVentas = useMemo(() => sumarTotales(ventas), [ventas])
+
+  function abrirForm(tipo: 'compra' | 'venta') {
+    setForm({ ...FORM_VACIO, tipo, fecha: `${anio}-${String(mes).padStart(2, '0')}-01` })
+    setShowForm(tipo)
+    setError(null)
+  }
+
+  function onCambiaNeto(valor: string) {
+    const neto = Number(valor) || 0
+    const esExenta = form.tipo_doc === 'factura_exenta'
+    const iva = esExenta ? 0 : Math.round(neto * TASA_IVA)
+    const exento = esExenta ? neto : Number(form.exento) || 0
+    const netoFinal = esExenta ? 0 : neto
+    const total = netoFinal + exento + iva
+    setForm((f) => ({
+      ...f,
+      neto: valor,
+      iva: String(iva),
+      total: String(total),
+    }))
+  }
+
+  function onCambiaTipoDoc(tipoDoc: TipoDocumentoCV) {
+    setForm((f) => ({ ...f, tipo_doc: tipoDoc }))
+  }
+
+  async function crear(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (!form.fecha) {
+      setError('Ingresa la fecha del documento')
+      return
+    }
+    const neto = Number(form.neto) || 0
+    const exento = Number(form.exento) || 0
+    const iva = Number(form.iva) || 0
+    const total = form.total ? Number(form.total) : neto + exento + iva
+    const fechaMes = Number(form.fecha.split('-')[1])
+
+    setLoading(true)
+    const { error: err } = await supabase.from('documentos_cv').insert({
+      empresa_id: empresaId,
+      periodo_id: periodoId,
+      tipo: form.tipo,
+      tipo_doc: form.tipo_doc,
+      fecha: form.fecha,
+      mes: fechaMes,
+      folio: form.folio.trim() || null,
+      rut_contraparte: form.rut_contraparte.trim() || null,
+      razon_social_contraparte: form.razon_social_contraparte.trim() || null,
+      neto,
+      exento,
+      iva,
+      total,
+    })
+    setLoading(false)
+    if (err) {
+      setError(err.message)
+      return
+    }
+    setMes(fechaMes)
+    setShowForm(null)
+    setForm(FORM_VACIO)
+    router.refresh()
+  }
+
+  function filaExport(docs: DocumentoCV[]) {
+    return docs.map((d) => [
+      d.fecha,
+      TIPOS_DOC.find((t) => t.value === d.tipo_doc)?.label ?? d.tipo_doc,
+      d.folio ?? '',
+      d.rut_contraparte ?? '',
+      d.razon_social_contraparte ?? '',
+      d.neto,
+      d.exento,
+      d.iva,
+      d.total,
+    ])
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Selector de mes */}
+      <div className="flex flex-wrap gap-1.5 print:hidden">
+        {MESES.map((nombre, i) => {
+          const numero = i + 1
+          const tieneDatos = documentos.some((d) => d.mes === numero)
+          return (
+            <button
+              key={numero}
+              onClick={() => setMes(numero)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                mes === numero
+                  ? 'bg-gray-900 text-white'
+                  : tieneDatos
+                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                    : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'
+              }`}
+            >
+              {nombre.slice(0, 3)}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-medium text-gray-500">
+          {MESES[mes - 1]} {anio}
+        </h2>
+        <ExportButtons
+          filename={`libro-compras-ventas-${anio}-${mes}`}
+          sheetName="Libro CV"
+          data={[
+            ['Tipo', 'Fecha', 'Documento', 'Folio', 'RUT', 'Razón Social', 'Neto', 'Exento', 'IVA', 'Total'],
+            ...ventas.map((d) => ['Venta', ...filaExport([d])[0]]),
+            ['Venta', '', '', '', '', 'Total Ventas', totalesVentas.neto, totalesVentas.exento, totalesVentas.iva, totalesVentas.total],
+            ...compras.map((d) => ['Compra', ...filaExport([d])[0]]),
+            ['Compra', '', '', '', '', 'Total Compras', totalesCompras.neto, totalesCompras.exento, totalesCompras.iva, totalesCompras.total],
+          ]}
+        />
+      </div>
+
+      {/* Ventas */}
+      <Seccion
+        titulo="Ventas"
+        color="green"
+        docs={ventas}
+        totales={totalesVentas}
+        onAgregar={() => abrirForm('venta')}
+      />
+
+      {showForm === 'venta' && (
+        <FormDocumento
+          form={form}
+          loading={loading}
+          error={error}
+          onCambiaNeto={onCambiaNeto}
+          onCambiaTipoDoc={onCambiaTipoDoc}
+          setForm={setForm}
+          onSubmit={crear}
+          onCancelar={() => setShowForm(null)}
+        />
+      )}
+
+      {/* Compras */}
+      <Seccion
+        titulo="Compras"
+        color="amber"
+        docs={compras}
+        totales={totalesCompras}
+        onAgregar={() => abrirForm('compra')}
+      />
+
+      {showForm === 'compra' && (
+        <FormDocumento
+          form={form}
+          loading={loading}
+          error={error}
+          onCambiaNeto={onCambiaNeto}
+          onCambiaTipoDoc={onCambiaTipoDoc}
+          setForm={setForm}
+          onSubmit={crear}
+          onCancelar={() => setShowForm(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function Seccion({
+  titulo,
+  color,
+  docs,
+  totales,
+  onAgregar,
+}: {
+  titulo: string
+  color: 'green' | 'amber'
+  docs: DocumentoCV[]
+  totales: ReturnType<typeof sumarTotales>
+  onAgregar: () => void
+}) {
+  const bg = color === 'green' ? 'bg-green-50/50' : 'bg-amber-50/50'
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+      <div className={`px-5 py-4 border-b border-gray-100 ${bg} flex items-center justify-between`}>
+        <h2 className="font-semibold text-gray-900 text-sm">{titulo}</h2>
+        <button
+          onClick={onAgregar}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 print:hidden"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Agregar documento
+        </button>
+      </div>
+      {docs.length === 0 ? (
+        <p className="text-gray-400 text-sm px-5 py-6">Sin documentos registrados este mes</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-400 text-xs border-b border-gray-100">
+                <th className="px-5 py-2 font-medium">Fecha</th>
+                <th className="px-3 py-2 font-medium">Documento</th>
+                <th className="px-3 py-2 font-medium">Folio</th>
+                <th className="px-3 py-2 font-medium">RUT / Razón Social</th>
+                <th className="px-3 py-2 font-medium text-right">Neto</th>
+                <th className="px-3 py-2 font-medium text-right">Exento</th>
+                <th className="px-3 py-2 font-medium text-right">IVA</th>
+                <th className="px-5 py-2 font-medium text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {docs.map((d) => {
+                const esCredito = d.tipo_doc === 'nota_credito'
+                return (
+                  <tr key={d.id} className="border-b border-gray-100 last:border-0">
+                    <td className="px-5 py-2.5 text-gray-700 whitespace-nowrap">{d.fecha}</td>
+                    <td className="px-3 py-2.5 text-gray-700">
+                      {TIPOS_DOC.find((t) => t.value === d.tipo_doc)?.label}
+                    </td>
+                    <td className="px-3 py-2.5 text-gray-500">{d.folio || '—'}</td>
+                    <td className="px-3 py-2.5 text-gray-700">
+                      {d.rut_contraparte || '—'}
+                      {d.razon_social_contraparte && (
+                        <span className="text-gray-400"> · {d.razon_social_contraparte}</span>
+                      )}
+                    </td>
+                    <td className={`px-3 py-2.5 text-right ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                      {esCredito && '-'}
+                      {formatCLP(d.neto)}
+                    </td>
+                    <td className={`px-3 py-2.5 text-right ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                      {esCredito && '-'}
+                      {formatCLP(d.exento)}
+                    </td>
+                    <td className={`px-3 py-2.5 text-right ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                      {esCredito && '-'}
+                      {formatCLP(d.iva)}
+                    </td>
+                    <td className={`px-5 py-2.5 text-right font-medium ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                      {esCredito && '-'}
+                      {formatCLP(d.total)}
+                    </td>
+                  </tr>
+                )
+              })}
+              <tr className="bg-gray-50">
+                <td className="px-5 py-2.5 font-semibold text-gray-900" colSpan={4}>
+                  Total {titulo}
+                </td>
+                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.neto)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.exento)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.iva)}</td>
+                <td className="px-5 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.total)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FormDocumento({
+  form,
+  loading,
+  error,
+  onCambiaNeto,
+  onCambiaTipoDoc,
+  setForm,
+  onSubmit,
+  onCancelar,
+}: {
+  form: typeof FORM_VACIO
+  loading: boolean
+  error: string | null
+  onCambiaNeto: (v: string) => void
+  onCambiaTipoDoc: (t: TipoDocumentoCV) => void
+  setForm: React.Dispatch<React.SetStateAction<typeof FORM_VACIO>>
+  onSubmit: (e: React.FormEvent) => void
+  onCancelar: () => void
+}) {
+  const esExenta = form.tipo_doc === 'factura_exenta'
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="rounded-xl border border-gray-200 bg-white p-4 space-y-3 print:hidden"
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">Tipo documento</label>
+          <select
+            value={form.tipo_doc}
+            onChange={(e) => onCambiaTipoDoc(e.target.value as TipoDocumentoCV)}
+            className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          >
+            {TIPOS_DOC.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">Fecha</label>
+          <input
+            type="date"
+            value={form.fecha}
+            onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
+            className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">Folio</label>
+          <input
+            value={form.folio}
+            onChange={(e) => setForm((f) => ({ ...f, folio: e.target.value }))}
+            className="w-24 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">RUT contraparte</label>
+          <input
+            value={form.rut_contraparte}
+            onChange={(e) => setForm((f) => ({ ...f, rut_contraparte: e.target.value }))}
+            className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+            placeholder="12.345.678-9"
+          />
+        </div>
+        <div className="flex-1 min-w-[160px]">
+          <label className="mb-1 block text-xs font-medium text-gray-500">Razón social</label>
+          <input
+            value={form.razon_social_contraparte}
+            onChange={(e) => setForm((f) => ({ ...f, razon_social_contraparte: e.target.value }))}
+            className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">
+            {esExenta ? 'Monto exento' : 'Neto'}
+          </label>
+          <input
+            type="number"
+            value={esExenta ? form.exento : form.neto}
+            onChange={(e) =>
+              esExenta
+                ? setForm((f) => ({ ...f, exento: e.target.value, total: String((Number(e.target.value) || 0)) }))
+                : onCambiaNeto(e.target.value)
+            }
+            className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">IVA</label>
+          <input
+            type="number"
+            value={form.iva}
+            disabled={esExenta}
+            onChange={(e) => setForm((f) => ({ ...f, iva: e.target.value }))}
+            className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm disabled:bg-gray-100"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">Total</label>
+          <input
+            type="number"
+            value={form.total}
+            onChange={(e) => setForm((f) => ({ ...f, total: e.target.value }))}
+            className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Guardar'}
+        </button>
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="text-sm text-gray-500 hover:text-gray-700"
+        >
+          Cancelar
+        </button>
+      </div>
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </form>
+  )
+}
