@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { formatCLP } from '@/lib/utils'
 import { Plus, Trash2, Loader2, TrendingUp, TrendingDown, Wallet, X } from 'lucide-react'
+import ExportButtons from '@/components/ExportButtons'
 import type { PlanCuenta, Movimiento } from '@/types'
 
 type MovimientoConCuenta = Movimiento & { plan_cuentas: { nombre: string; codigo: string } | null }
@@ -14,11 +15,20 @@ interface Props {
   periodoId: string
   cuentas: PlanCuenta[]
   movimientos: MovimientoConCuenta[]
+  empresaNombre: string
+  anio: number
 }
 
 type Tipo = 'ingreso' | 'egreso'
 
-export default function CajaAmericano({ empresaId, periodoId, cuentas, movimientos }: Props) {
+export default function CajaAmericano({
+  empresaId,
+  periodoId,
+  cuentas,
+  movimientos,
+  empresaNombre,
+  anio,
+}: Props) {
   const router = useRouter()
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -126,6 +136,26 @@ export default function CajaAmericano({ empresaId, periodoId, cuentas, movimient
 
   return (
     <div>
+      {filas.length > 0 && (
+        <div className="flex justify-end mb-4">
+          <ExportButtons
+            filename={`caja-americano-${empresaNombre}-${anio}`}
+            sheetName="Caja Americano"
+            data={[
+              ['Fecha', 'N° Comp.', 'Detalle', 'Cuenta', 'Debe', 'Haber', 'Saldo'],
+              ...filas.map((m) => [
+                new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL'),
+                m.n_comprobante || '',
+                m.detalle,
+                m.plan_cuentas ? `${m.plan_cuentas.codigo} · ${m.plan_cuentas.nombre}` : '',
+                m.debe || 0,
+                m.haber || 0,
+                m.saldoAcumulado,
+              ]),
+            ]}
+          />
+        </div>
+      )}
       {/* Resumen */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="bg-white border border-gray-200 rounded-xl p-5">

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ScrollText } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
+import ExportButtons from '@/components/ExportButtons'
 import type { Empresa, Periodo, Movimiento, PlanCuenta } from '@/types'
 
 type MovimientoConCuenta = Movimiento & { plan_cuentas: Pick<PlanCuenta, 'nombre' | 'codigo'> | null }
@@ -91,23 +92,43 @@ export default async function LibroDiarioPage({
           </p>
         </div>
 
-        {periodos && periodos.length > 1 && (
-          <div className="flex gap-2">
-            {(periodos as Periodo[]).map((p) => (
-              <Link
-                key={p.id}
-                href={`/dashboard/empresa/${id}/diario?periodo=${p.anio}`}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  p.id === periodoActivo.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {p.anio}
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {periodos && periodos.length > 1 && (
+            <div className="flex gap-2">
+              {(periodos as Periodo[]).map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/dashboard/empresa/${id}/diario?periodo=${p.anio}`}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    p.id === periodoActivo.id
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {p.anio}
+                </Link>
+              ))}
+            </div>
+          )}
+          {todosMovimientos.length > 0 && (
+            <ExportButtons
+              filename={`libro-diario-${emp.razon_social}-${periodoActivo.anio}`}
+              sheetName="Libro Diario"
+              data={[
+                ['Fecha', 'N° Comp.', 'Cuenta', 'Detalle', 'Debe', 'Haber'],
+                ...todosMovimientos.map((m) => [
+                  new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL'),
+                  m.n_comprobante || '',
+                  m.plan_cuentas ? `${m.plan_cuentas.codigo} · ${m.plan_cuentas.nombre}` : '',
+                  m.detalle,
+                  m.debe || 0,
+                  m.haber || 0,
+                ]),
+                ['', '', '', 'Totales', totalDebe, totalHaber],
+              ]}
+            />
+          )}
+        </div>
       </div>
 
       {todosMovimientos.length === 0 ? (

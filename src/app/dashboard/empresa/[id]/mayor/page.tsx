@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, BookOpen } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
+import ExportButtons from '@/components/ExportButtons'
 import type { Empresa, Periodo, PlanCuenta, Movimiento } from '@/types'
 
 export default async function LibroMayorPage({
@@ -96,23 +97,60 @@ export default async function LibroMayorPage({
           <p className="text-gray-500 text-sm mt-1">Período {periodoActivo.anio}</p>
         </div>
 
-        {periodos && periodos.length > 1 && (
-          <div className="flex gap-2">
-            {(periodos as Periodo[]).map((p) => (
-              <Link
-                key={p.id}
-                href={`/dashboard/empresa/${id}/mayor?periodo=${p.anio}`}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  p.id === periodoActivo.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {p.anio}
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {periodos && periodos.length > 1 && (
+            <div className="flex gap-2">
+              {(periodos as Periodo[]).map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/dashboard/empresa/${id}/mayor?periodo=${p.anio}`}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    p.id === periodoActivo.id
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {p.anio}
+                </Link>
+              ))}
+            </div>
+          )}
+          {!cuentaActiva && resumenPorCuenta.some((r) => r.movimientos.length > 0) && (
+            <ExportButtons
+              filename={`libro-mayor-${emp.razon_social}-${periodoActivo.anio}`}
+              sheetName="Libro Mayor"
+              data={[
+                ['Cuenta', 'Movimientos', 'Total Debe', 'Total Haber', 'Saldo'],
+                ...resumenPorCuenta
+                  .filter((r) => r.movimientos.length > 0)
+                  .map((r) => [
+                    `${r.cuenta.codigo} · ${r.cuenta.nombre}`,
+                    r.movimientos.length,
+                    r.totalDebe,
+                    r.totalHaber,
+                    r.saldo,
+                  ]),
+              ]}
+            />
+          )}
+          {cuentaActiva && cuentaActiva.movimientos.length > 0 && (
+            <ExportButtons
+              filename={`mayor-${cuentaActiva.cuenta.nombre}-${periodoActivo.anio}`}
+              sheetName={cuentaActiva.cuenta.nombre}
+              data={[
+                ['Fecha', 'N°', 'Detalle', 'Debe', 'Haber', 'Saldo'],
+                ...cuentaActiva.movimientos.map((m) => [
+                  new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL'),
+                  m.n_comprobante || '',
+                  m.detalle,
+                  m.debe || 0,
+                  m.haber || 0,
+                  m.saldoAcumulado,
+                ]),
+              ]}
+            />
+          )}
+        </div>
       </div>
 
       {!cuentaActiva ? (

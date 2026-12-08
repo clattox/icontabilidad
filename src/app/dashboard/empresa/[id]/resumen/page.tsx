@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Table2 } from 'lucide-react'
 import { formatCLP, MESES } from '@/lib/utils'
+import ExportButtons from '@/components/ExportButtons'
 import type { Empresa, Periodo, PlanCuenta, Movimiento } from '@/types'
 
 export default async function ResumenMensualPage({
@@ -96,23 +97,36 @@ export default async function ResumenMensualPage({
           </p>
         </div>
 
-        {periodos && periodos.length > 1 && (
-          <div className="flex gap-2">
-            {(periodos as Periodo[]).map((p) => (
-              <Link
-                key={p.id}
-                href={`/dashboard/empresa/${id}/resumen?periodo=${p.anio}`}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  p.id === periodoActivo.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {p.anio}
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {periodos && periodos.length > 1 && (
+            <div className="flex gap-2">
+              {(periodos as Periodo[]).map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/dashboard/empresa/${id}/resumen?periodo=${p.anio}`}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    p.id === periodoActivo.id
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {p.anio}
+                </Link>
+              ))}
+            </div>
+          )}
+          {filas.length > 0 && (
+            <ExportButtons
+              filename={`resumen-mensual-${emp.razon_social}-${periodoActivo.anio}`}
+              sheetName="Resumen Mensual"
+              data={[
+                ['Cuenta', ...MESES.map((m) => m.slice(0, 3)), 'Total'],
+                ...filas.map((f) => [`${f.cuenta.codigo} · ${f.cuenta.nombre}`, ...f.porMes, f.total]),
+                ['Totales', ...totalesPorMes, totalGeneral],
+              ]}
+            />
+          )}
+        </div>
       </div>
 
       {filas.length === 0 ? (

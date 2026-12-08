@@ -96,6 +96,8 @@ export default async function CajaAmericanoPage({
         periodoId={periodoActivo.id}
         cuentas={(cuentas as PlanCuenta[]) ?? []}
         movimientos={movimientos ?? []}
+        empresaNombre={emp.razon_social}
+        anio={periodoActivo.anio}
       />
     </div>
   )

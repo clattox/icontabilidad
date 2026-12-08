@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, BarChart2, TrendingUp, TrendingDown } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
+import ExportButtons from '@/components/ExportButtons'
 import type { Empresa, Periodo, PlanCuenta, Movimiento } from '@/types'
 
 export default async function BalancePage({
@@ -99,23 +100,39 @@ export default async function BalancePage({
           </p>
         </div>
 
-        {periodos && periodos.length > 1 && (
-          <div className="flex gap-2">
-            {(periodos as Periodo[]).map((p) => (
-              <Link
-                key={p.id}
-                href={`/dashboard/empresa/${id}/balance?periodo=${p.anio}`}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  p.id === periodoActivo.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {p.anio}
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {periodos && periodos.length > 1 && (
+            <div className="flex gap-2">
+              {(periodos as Periodo[]).map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/dashboard/empresa/${id}/balance?periodo=${p.anio}`}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    p.id === periodoActivo.id
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {p.anio}
+                </Link>
+              ))}
+            </div>
+          )}
+          {(lineasIngreso.length > 0 || lineasEgreso.length > 0) && (
+            <ExportButtons
+              filename={`balance-general-${emp.razon_social}-${periodoActivo.anio}`}
+              sheetName="Balance General"
+              data={[
+                ['Tipo', 'Cuenta', 'Monto'],
+                ...lineasIngreso.map((l) => ['Ingreso', `${l.cuenta.codigo} · ${l.cuenta.nombre}`, l.total]),
+                ['Ingreso', 'Total Ingresos', totalIngresos],
+                ...lineasEgreso.map((l) => ['Egreso', `${l.cuenta.codigo} · ${l.cuenta.nombre}`, l.total]),
+                ['Egreso', 'Total Egresos', totalEgresos],
+                [utilidad >= 0 ? 'Utilidad' : 'Pérdida', 'Resultado del período', Math.abs(utilidad)],
+              ]}
+            />
+          )}
+        </div>
       </div>
 
       {lineasIngreso.length === 0 && lineasEgreso.length === 0 ? (
