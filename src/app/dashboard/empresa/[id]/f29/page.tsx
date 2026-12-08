@@ -1,10 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, AlertTriangle, Receipt } from 'lucide-react'
+import { ArrowLeft, AlertTriangle, Receipt, CalendarClock } from 'lucide-react'
 import { formatCLP, MESES } from '@/lib/utils'
-import { calcularF29Anual } from '@/lib/iva'
+import { calcularF29Anual, proximoVencimientoF29 } from '@/lib/iva'
 import ExportButtons from '@/components/ExportButtons'
+import GraficoF29 from '@/components/f29/GraficoF29'
 import type { Empresa, Periodo, DocumentoCV } from '@/types'
 
 export default async function F29Page({
@@ -104,6 +105,31 @@ export default async function F29Page({
         </span>
       </div>
 
+      {(() => {
+        const venc = proximoVencimientoF29()
+        if (venc.diasRestantes > 10) return null
+        const urgente = venc.diasRestantes <= 3
+        return (
+          <div
+            className={`flex items-start gap-2 rounded-xl border p-4 text-sm mb-6 ${
+              urgente
+                ? 'border-red-200 bg-red-50 text-red-800'
+                : 'border-orange-200 bg-orange-50 text-orange-800'
+            }`}
+          >
+            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              {venc.diasRestantes < 0
+                ? `El F29 de ${venc.mesDeclarado} ya debería estar declarado (venció el ${venc.fecha.toLocaleDateString('es-CL')}).`
+                : venc.diasRestantes === 0
+                  ? `El F29 de ${venc.mesDeclarado} vence hoy (${venc.fecha.toLocaleDateString('es-CL')}).`
+                  : `Quedan ${venc.diasRestantes} día${venc.diasRestantes === 1 ? '' : 's'} para declarar el F29 de ${venc.mesDeclarado} (vencimiento aprox. ${venc.fecha.toLocaleDateString('es-CL')}).`}{' '}
+              El día exacto puede variar según tu RUT o si declaras por Internet — confírmalo en el calendario tributario de sii.cl.
+            </span>
+          </div>
+        )
+      })()}
+
       {!hayDatos ? (
         <div className="bg-white rounded-2xl border border-gray-200 text-center py-16">
           <Receipt className="w-10 h-10 text-gray-300 mx-auto mb-3" />
@@ -197,6 +223,9 @@ export default async function F29Page({
               </p>
             </div>
           </div>
+
+          {/* Gráfico anual */}
+          <GraficoF29 datos={f29Anual} />
 
           {/* Tabla anual */}
           <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">

@@ -77,3 +77,39 @@ export function calcularF29Anual(docs: DocumentoCV[]): F29Mes[] {
   }
   return resultado
 }
+
+export interface VencimientoF29 {
+  fecha: Date
+  diasRestantes: number
+  mesDeclarado: string
+}
+
+/**
+ * Fecha aproximada del próximo vencimiento del F29 (día 12 del mes siguiente
+ * al período que se está declarando). Es una referencia informativa: el
+ * plazo real puede extenderse según el día del RUT y si se declara por
+ * Internet — siempre verifica el calendario tributario vigente en sii.cl.
+ */
+export function proximoVencimientoF29(hoy: Date = new Date()): VencimientoF29 {
+  const diaCorte = 12
+  // El período que se declara es el mes anterior al vencimiento más próximo.
+  let anioVenc = hoy.getFullYear()
+  let mesVenc = hoy.getMonth() + 1 // vencimiento de este mes, por el período anterior
+  if (hoy.getDate() > diaCorte) {
+    mesVenc += 1
+    if (mesVenc > 12) {
+      mesVenc = 1
+      anioVenc += 1
+    }
+  }
+  const fecha = new Date(anioVenc, mesVenc - 1, diaCorte)
+  const msPorDia = 1000 * 60 * 60 * 24
+  const diasRestantes = Math.ceil((fecha.getTime() - hoy.setHours(0, 0, 0, 0)) / msPorDia)
+  const mesDeclarado = mesVenc === 1 ? 12 : mesVenc - 1
+  return { fecha, diasRestantes, mesDeclarado: MESES_CORTOS[mesDeclarado - 1] }
+}
+
+const MESES_CORTOS = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+]

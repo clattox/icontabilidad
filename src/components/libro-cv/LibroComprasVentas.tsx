@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Loader2, Pencil } from 'lucide-react'
+import { Plus, Loader2, Pencil, Search, X } from 'lucide-react'
 import { formatCLP, MESES } from '@/lib/utils'
 import { TASA_IVA, TIPOS_DOC, sumarTotales } from '@/lib/iva'
 import ExportButtons from '@/components/ExportButtons'
@@ -43,8 +43,20 @@ export default function LibroComprasVentas({
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState(FORM_VACIO)
   const [editandoId, setEditandoId] = useState<string | null>(null)
+  const [busqueda, setBusqueda] = useState('')
 
   const delMes = useMemo(() => documentos.filter((d) => d.mes === mes), [documentos, mes])
+
+  const terminoBusqueda = busqueda.trim().toLowerCase()
+  function coincide(d: DocumentoCV): boolean {
+    if (!terminoBusqueda) return true
+    return (
+      (d.rut_contraparte?.toLowerCase().includes(terminoBusqueda) ?? false) ||
+      (d.razon_social_contraparte?.toLowerCase().includes(terminoBusqueda) ?? false) ||
+      (d.folio?.toLowerCase().includes(terminoBusqueda) ?? false)
+    )
+  }
+
   const compras = useMemo(
     () => delMes.filter((d) => d.tipo === 'compra').sort((a, b) => a.fecha.localeCompare(b.fecha)),
     [delMes]
@@ -53,6 +65,8 @@ export default function LibroComprasVentas({
     () => delMes.filter((d) => d.tipo === 'venta').sort((a, b) => a.fecha.localeCompare(b.fecha)),
     [delMes]
   )
+  const comprasFiltradas = useMemo(() => compras.filter(coincide), [compras, terminoBusqueda])
+  const ventasFiltradas = useMemo(() => ventas.filter(coincide), [ventas, terminoBusqueda])
   const totalesCompras = useMemo(() => sumarTotales(compras), [compras])
   const totalesVentas = useMemo(() => sumarTotales(ventas), [ventas])
 
@@ -187,10 +201,27 @@ export default function LibroComprasVentas({
         })}
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-medium text-gray-500">
           {MESES[mes - 1]} {anio}
         </h2>
+        <div className="relative print:hidden">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+          <input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por RUT, razón social o folio..."
+            className="w-64 rounded-lg border border-gray-300 py-1.5 pl-8 pr-7 text-sm"
+          />
+          {busqueda && (
+            <button
+              onClick={() => setBusqueda('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
         <ExportButtons
           filename={`libro-compras-ventas-${anio}-${mes}`}
           sheetName="Libro CV"
@@ -208,8 +239,9 @@ export default function LibroComprasVentas({
       <Seccion
         titulo="Ventas"
         color="green"
-        docs={ventas}
+        docs={ventasFiltradas}
         totales={totalesVentas}
+        totalesSonDeTodoElMes={ventasFiltradas.length !== ventas.length}
         onAgregar={() => abrirForm('venta')}
         onEditar={editarDoc}
         editandoId={editandoId}
@@ -233,8 +265,9 @@ export default function LibroComprasVentas({
       <Seccion
         titulo="Compras"
         color="amber"
-        docs={compras}
+        docs={comprasFiltradas}
         totales={totalesCompras}
+        totalesSonDeTodoElMes={comprasFiltradas.length !== compras.length}
         onAgregar={() => abrirForm('compra')}
         onEditar={editarDoc}
         editandoId={editandoId}
@@ -262,6 +295,7 @@ function Seccion({
   color,
   docs,
   totales,
+  totalesSonDeTodoElMes,
   onAgregar,
   onEditar,
   editandoId,
@@ -270,6 +304,7 @@ function Seccion({
   color: 'green' | 'amber'
   docs: DocumentoCV[]
   totales: ReturnType<typeof sumarTotales>
+  totalesSonDeTodoElMes?: boolean
   onAgregar: () => void
   onEditar: (doc: DocumentoCV) => void
   editandoId: string | null
@@ -288,7 +323,11 @@ function Seccion({
         </button>
       </div>
       {docs.length === 0 ? (
-        <p className="text-gray-400 text-sm px-5 py-6">Sin documentos registrados este mes</p>
+        <p className="text-gray-400 text-sm px-5 py-6">
+          {totalesSonDeTodoElMes
+            ? 'Ningún documento coincide con la búsqueda'
+            : 'Sin documentos registrados este mes'}
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -358,6 +397,9 @@ function Seccion({
               <tr className="bg-gray-50">
                 <td className="px-5 py-2.5 font-semibold text-gray-900" colSpan={4}>
                   Total {titulo}
+                  {totalesSonDeTodoElMes && (
+                    <span className="ml-1.5 font-normal text-gray-400">(mes completo, sin filtro)</span>
+                  )}
                 </td>
                 <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.neto)}</td>
                 <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.exento)}</td>
