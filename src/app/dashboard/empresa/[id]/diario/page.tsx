@@ -72,13 +72,18 @@ export default async function LibroDiarioPage({
 
   const totalDebe = todosMovimientos.reduce((acc, m) => acc + (m.debe || 0), 0)
   const totalHaber = todosMovimientos.reduce((acc, m) => acc + (m.haber || 0), 0)
+  // Cuadratura: solo compara los totales ya calculados arriba, no altera cómo se
+  // generan o registran los asientos.
+  const diferenciaCuadratura = totalDebe - totalHaber
+  const asientosCuadrados = diferenciaCuadratura === 0
 
   return (
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         {emp.razon_social}
@@ -86,8 +91,8 @@ export default async function LibroDiarioPage({
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Libro Diario</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-display font-semibold text-ink">Libro Diario</h1>
+          <p className="text-muted text-sm mt-1">
             Período {periodoActivo.anio} · orden cronológico
           </p>
         </div>
@@ -99,10 +104,11 @@ export default async function LibroDiarioPage({
                 <Link
                   key={p.id}
                   href={`/dashboard/empresa/${id}/diario?periodo=${p.anio}`}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-control text-sm font-medium transition-colors
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                     p.id === periodoActivo.id
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                      ? 'bg-brand text-white'
+                      : 'bg-surface border border-border text-muted hover:bg-background'
                   }`}
                 >
                   {p.anio}
@@ -132,39 +138,50 @@ export default async function LibroDiarioPage({
       </div>
 
       {todosMovimientos.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200 text-center py-16">
-          <ScrollText className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">Aún no hay movimientos registrados en este período</p>
+        <div className="bg-surface rounded-card border border-border text-center py-16">
+          <ScrollText className="w-10 h-10 text-muted mx-auto mb-3" />
+          <p className="text-muted text-sm">Aún no hay movimientos registrados en este período</p>
           <Link
             href={`/dashboard/empresa/${id}/caja`}
-            className="inline-block mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium"
+            className="inline-block mt-4 text-sm text-brand hover:text-brand-hover font-medium
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             Ir a Caja Americano a registrar movimientos
           </Link>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-5">
-              <p className="text-xs text-gray-500">Total Debe</p>
-              <p className="text-lg font-bold text-green-600 mt-1">{formatCLP(totalDebe)}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div className="bg-surface rounded-card border border-border p-5">
+              <p className="text-xs text-muted">Total Debe</p>
+              <p className="text-lg font-semibold text-success mt-1 tabular-nums">{formatCLP(totalDebe)}</p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-200 p-5">
-              <p className="text-xs text-gray-500">Total Haber</p>
-              <p className="text-lg font-bold text-red-600 mt-1">{formatCLP(totalHaber)}</p>
+            <div className="bg-surface rounded-card border border-border p-5">
+              <p className="text-xs text-muted">Total Haber</p>
+              <p className="text-lg font-semibold text-danger mt-1 tabular-nums">{formatCLP(totalHaber)}</p>
+            </div>
+            <div className="bg-surface rounded-card border border-border p-5">
+              <p className="text-xs text-muted">Cuadratura</p>
+              <p
+                className={`text-lg font-semibold mt-1 tabular-nums ${
+                  asientosCuadrados ? 'text-success' : 'text-danger'
+                }`}
+              >
+                {asientosCuadrados ? 'Cuadrado' : `Diferencia ${formatCLP(Math.abs(diferenciaCuadratura))}`}
+              </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+          <div className="bg-surface rounded-card border border-border overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[720px]">
                 <thead>
-                  <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
+                  <tr className="border-b border-border text-left text-xs text-muted">
                     <th className="px-4 py-3 font-medium">Fecha</th>
                     <th className="px-4 py-3 font-medium">N° Comp.</th>
                     <th className="px-4 py-3 font-medium">Cuenta</th>
                     <th className="px-4 py-3 font-medium">Detalle</th>
-                    <th className="px-4 py-3 font-medium text-right">Debe</th>
+                    <th className="px-4 py-3 font-medium text-right border-l border-border">Debe</th>
                     <th className="px-4 py-3 font-medium text-right">Haber</th>
                   </tr>
                 </thead>
@@ -173,24 +190,24 @@ export default async function LibroDiarioPage({
                     asiento.movimientos.map((m, j) => (
                       <tr
                         key={m.id}
-                        className={`border-b border-gray-100 last:border-0 hover:bg-gray-50 ${
-                          i % 2 === 1 ? 'bg-gray-50/40' : ''
-                        }`}
+                        className={`border-b border-border last:border-0 hover:bg-background transition-colors ${
+                          j === 0 ? 'border-t border-t-border' : ''
+                        } ${i % 2 === 1 ? 'bg-background/60' : ''}`}
                       >
-                        <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                        <td className="px-4 py-3 text-muted whitespace-nowrap tabular-nums">
                           {j === 0 ? new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL') : ''}
                         </td>
-                        <td className="px-4 py-3 text-gray-500">
+                        <td className="px-4 py-3 text-ink font-medium tabular-nums">
                           {j === 0 ? (m.n_comprobante || '—') : ''}
                         </td>
-                        <td className="px-4 py-3 text-gray-900">
+                        <td className="px-4 py-3 text-ink">
                           {m.plan_cuentas ? `${m.plan_cuentas.codigo} · ${m.plan_cuentas.nombre}` : '—'}
                         </td>
-                        <td className="px-4 py-3 text-gray-600">{m.detalle}</td>
-                        <td className="px-4 py-3 text-right text-green-600 font-medium">
+                        <td className="px-4 py-3 text-muted">{m.detalle}</td>
+                        <td className="px-4 py-3 text-right text-success font-medium tabular-nums border-l border-border">
                           {m.debe > 0 ? formatCLP(m.debe) : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right text-red-600 font-medium">
+                        <td className="px-4 py-3 text-right text-danger font-medium tabular-nums">
                           {m.haber > 0 ? formatCLP(m.haber) : '—'}
                         </td>
                       </tr>
@@ -198,12 +215,12 @@ export default async function LibroDiarioPage({
                   )}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t-2 border-gray-200 font-semibold">
-                    <td className="px-4 py-3 text-gray-900" colSpan={4}>
+                  <tr className="border-t-2 border-border font-semibold">
+                    <td className="px-4 py-3 text-ink" colSpan={4}>
                       Totales
                     </td>
-                    <td className="px-4 py-3 text-right text-green-700">{formatCLP(totalDebe)}</td>
-                    <td className="px-4 py-3 text-right text-red-700">{formatCLP(totalHaber)}</td>
+                    <td className="px-4 py-3 text-right text-success tabular-nums border-l border-border">{formatCLP(totalDebe)}</td>
+                    <td className="px-4 py-3 text-right text-danger tabular-nums">{formatCLP(totalHaber)}</td>
                   </tr>
                 </tfoot>
               </table>
