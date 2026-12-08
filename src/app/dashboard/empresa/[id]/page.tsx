@@ -71,11 +71,15 @@ export default async function EmpresaPage({
           <h3 className="font-semibold text-gray-900 text-sm">Caja Americano</h3>
           <p className="text-gray-400 text-xs mt-1">Ver movimientos</p>
         </Link>
-        <div className="bg-white border border-gray-200 rounded-xl p-5 cursor-not-allowed opacity-60">
+        <Link
+          href={`/dashboard/empresa/${id}/mayor`}
+          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
+            hover:shadow-sm transition-all"
+        >
           <BookOpen className="w-6 h-6 text-green-500 mb-3" />
           <h3 className="font-semibold text-gray-900 text-sm">Libro Mayor</h3>
-          <p className="text-gray-400 text-xs mt-1">Próximamente</p>
-        </div>
+          <p className="text-gray-400 text-xs mt-1">Ver por cuenta</p>
+        </Link>
         <div className="bg-white border border-gray-200 rounded-xl p-5 cursor-not-allowed opacity-60">
           <BarChart2 className="w-6 h-6 text-purple-500 mb-3" />
           <h3 className="font-semibold text-gray-900 text-sm">Balance General</h3>
