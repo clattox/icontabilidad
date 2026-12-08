@@ -50,6 +50,7 @@ export default function ImportarExcel({
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const [resumenImport, setResumenImport] = useState<{ movimientos: number; cuentasCreadas: number } | null>(null)
+  const [advertenciaDuplicados, setAdvertenciaDuplicados] = useState<{ coincidencias: number; total: number } | null>(null)
 
   async function onArchivoSeleccionado(f: File) {
     setError(null)
@@ -99,8 +100,61 @@ export default function ImportarExcel({
     }
   }
 
+  /** Cuenta cuántas de las filas a importar ya parecen existir en este período
+   *  (misma fecha + detalle + debe + haber), para avisar antes de duplicar. */
+  async function contarPosiblesDuplicados(): Promise<number> {
+    if (!resultado) return 0
+    const { data: existentes } = await supabase
+      .from('movimientos')
+      .select('fecha, detalle, debe, haber')
+      .eq('periodo_id', periodoId)
+
+    if (!existentes || existentes.length === 0) return 0
+
+    const clavesExistentes = new Set(
+      existentes.map((m) => `${m.fecha}|${(m.detalle || '').trim()}|${m.debe || 0}|${m.haber || 0}`)
+    )
+
+    let coincidencias = 0
+    for (const fila of resultado.filas) {
+      if (!fila.fecha) continue
+      for (const montos of Object.values(fila.montos)) {
+        if (montos.debe === 0 && montos.haber === 0) continue
+        const clave = `${fila.fecha}|${(fila.detalle || '').trim()}|${montos.debe}|${montos.haber}`
+        if (clavesExistentes.has(clave)) coincidencias++
+      }
+    }
+    return coincidencias
+  }
+
+  function contarTotalFilasAImportar(): number {
+    if (!resultado) return 0
+    let total = 0
+    for (const fila of resultado.filas) {
+      if (!fila.fecha) continue
+      for (const montos of Object.values(fila.montos)) {
+        if (montos.debe === 0 && montos.haber === 0) continue
+        total++
+      }
+    }
+    return total
+  }
+
+  async function onClickConfirmar() {
+    setError(null)
+    setCargando(true)
+    const coincidencias = await contarPosiblesDuplicados()
+    setCargando(false)
+    if (coincidencias > 0) {
+      setAdvertenciaDuplicados({ coincidencias, total: contarTotalFilasAImportar() })
+      return
+    }
+    confirmarImportacion()
+  }
+
   async function confirmarImportacion() {
     if (!resultado) return
+    setAdvertenciaDuplicados(null)
     setCargando(true)
     setError(null)
     setPaso('confirmando')
@@ -374,19 +428,49 @@ export default function ImportarExcel({
             )}
           </div>
 
+          {advertenciaDuplicados && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              <p className="font-medium">
+                {advertenciaDuplicados.coincidencias} de {advertenciaDuplicados.total} movimientos
+                que vas a importar ya existen en este período (misma fecha, detalle y monto).
+              </p>
+              <p className="mt-1">
+                Puede que este archivo ya se haya importado antes. Si continúas, esos movimientos
+                quedarán duplicados.
+              </p>
+              <div className="mt-3 flex gap-3">
+                <button
+                  onClick={() => setAdvertenciaDuplicados(null)}
+                  className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100"
+                >
+                  Revisar de nuevo
+                </button>
+                <button
+                  onClick={confirmarImportacion}
+                  className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+                >
+                  Importar de todas formas
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex gap-3">
             <button
-              onClick={() => setPaso('subir')}
+              onClick={() => {
+                setPaso('subir')
+                setAdvertenciaDuplicados(null)
+              }}
               className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
               Volver
             </button>
             <button
-              onClick={confirmarImportacion}
-              disabled={cargando}
+              onClick={onClickConfirmar}
+              disabled={cargando || !!advertenciaDuplicados}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {cargando ? 'Importando...' : 'Confirmar e importar'}
+              {cargando ? 'Revisando...' : 'Confirmar e importar'}
               <CheckCircle2 className="h-4 w-4" />
             </button>
           </div>
