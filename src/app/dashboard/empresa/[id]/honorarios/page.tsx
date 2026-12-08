@@ -47,16 +47,17 @@ export default async function HonorariosPage({
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6 print:hidden"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6 print:hidden
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         {emp.razon_social}
       </Link>
 
       <div className="mb-6 print:hidden">
-        <h1 className="text-xl font-bold text-gray-900">Certificado de Honorarios</h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <h1 className="text-display font-semibold text-ink">Certificado de Honorarios</h1>
+        <p className="text-muted text-sm mt-1">
           Genera un certificado de honorarios pagados a partir del Libro de Compras y Ventas
         </p>
       </div>
