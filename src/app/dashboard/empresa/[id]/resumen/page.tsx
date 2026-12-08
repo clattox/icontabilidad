@@ -82,8 +82,9 @@ export default async function ResumenMensualPage({
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         {emp.razon_social}
@@ -91,8 +92,8 @@ export default async function ResumenMensualPage({
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Resumen Mensual</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-display font-semibold text-ink">Resumen Mensual</h1>
+          <p className="text-muted text-sm mt-1">
             Período {periodoActivo.anio} · neto (debe − haber) por cuenta y mes
           </p>
         </div>
@@ -104,10 +105,11 @@ export default async function ResumenMensualPage({
                 <Link
                   key={p.id}
                   href={`/dashboard/empresa/${id}/resumen?periodo=${p.anio}`}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-control text-sm font-medium transition-colors
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                     p.id === periodoActivo.id
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                      ? 'bg-brand text-white'
+                      : 'bg-surface border border-border text-muted hover:bg-background'
                   }`}
                 >
                   {p.anio}
@@ -130,23 +132,24 @@ export default async function ResumenMensualPage({
       </div>
 
       {filas.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200 text-center py-16">
-          <Table2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">Aún no hay movimientos registrados en este período</p>
+        <div className="bg-surface rounded-card border border-border text-center py-16">
+          <Table2 className="w-10 h-10 text-muted mx-auto mb-3" />
+          <p className="text-muted text-sm">Aún no hay movimientos registrados en este período</p>
           <Link
             href={`/dashboard/empresa/${id}/caja`}
-            className="inline-block mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium"
+            className="inline-block mt-4 text-sm text-brand hover:text-brand-hover font-medium
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             Ir a Caja Americano a registrar movimientos
           </Link>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+        <div className="bg-surface rounded-card border border-border overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm min-w-[920px]">
               <thead>
-                <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
-                  <th className="px-4 py-3 font-medium sticky left-0 bg-white">Cuenta</th>
+                <tr className="border-b border-border text-left text-xs text-muted">
+                  <th className="px-4 py-3 font-medium sticky left-0 bg-surface">Cuenta</th>
                   {MESES.map((m) => (
                     <th key={m} className="px-3 py-3 font-medium text-right whitespace-nowrap">
                       {m.slice(0, 3)}
@@ -157,35 +160,35 @@ export default async function ResumenMensualPage({
               </thead>
               <tbody>
                 {filas.map((f) => (
-                  <tr key={f.cuenta.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
-                    <td className="px-4 py-3 text-gray-900 font-medium whitespace-nowrap sticky left-0 bg-white">
+                  <tr key={f.cuenta.id} className="border-b border-border last:border-0 hover:bg-background">
+                    <td className="px-4 py-3 text-ink font-medium whitespace-nowrap sticky left-0 bg-surface">
                       {f.cuenta.codigo} · {f.cuenta.nombre}
                     </td>
                     {f.porMes.map((v, i) => (
                       <td
                         key={i}
-                        className={`px-3 py-3 text-right whitespace-nowrap ${
-                          v === 0 ? 'text-gray-300' : v > 0 ? 'text-green-600' : 'text-red-600'
+                        className={`px-3 py-3 text-right whitespace-nowrap tabular-nums ${
+                          v === 0 ? 'text-muted' : 'text-ink'
                         }`}
                       >
                         {v === 0 ? '—' : formatCLP(v)}
                       </td>
                     ))}
-                    <td className="px-4 py-3 text-right font-semibold text-gray-900 whitespace-nowrap">
+                    <td className="px-4 py-3 text-right font-semibold text-ink whitespace-nowrap tabular-nums">
                       {formatCLP(f.total)}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-gray-200 font-semibold">
-                  <td className="px-4 py-3 text-gray-900 sticky left-0 bg-white">Totales</td>
+                <tr className="border-t-2 border-border font-semibold bg-background">
+                  <td className="px-4 py-3 text-ink sticky left-0 bg-background">Totales</td>
                   {totalesPorMes.map((v, i) => (
-                    <td key={i} className="px-3 py-3 text-right text-gray-900 whitespace-nowrap">
+                    <td key={i} className="px-3 py-3 text-right text-ink whitespace-nowrap tabular-nums">
                       {v === 0 ? '—' : formatCLP(v)}
                     </td>
                   ))}
-                  <td className="px-4 py-3 text-right text-gray-900 whitespace-nowrap">
+                  <td className="px-4 py-3 text-right text-ink whitespace-nowrap tabular-nums">
                     {formatCLP(totalGeneral)}
                   </td>
                 </tr>
