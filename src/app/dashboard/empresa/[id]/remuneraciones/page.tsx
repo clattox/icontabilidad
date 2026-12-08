@@ -58,8 +58,9 @@ export default async function RemuneracionesPage({
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6 print:hidden"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6 print:hidden
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         {emp.razon_social}
@@ -67,8 +68,8 @@ export default async function RemuneracionesPage({
 
       <div className="flex items-center justify-between mb-6 print:hidden">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Remuneraciones</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-display font-semibold text-ink">Remuneraciones</h1>
+          <p className="text-muted text-sm mt-1">
             Trabajadores y liquidaciones de sueldo · Período {periodoActivo.anio}
           </p>
         </div>
@@ -79,10 +80,11 @@ export default async function RemuneracionesPage({
               <Link
                 key={p.id}
                 href={`/dashboard/empresa/${id}/remuneraciones?periodo=${p.anio}`}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-control text-sm font-medium transition-colors
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                   p.id === periodoActivo.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                    ? 'bg-brand text-white'
+                    : 'bg-surface border border-border text-muted hover:bg-background'
                 }`}
               >
                 {p.anio}

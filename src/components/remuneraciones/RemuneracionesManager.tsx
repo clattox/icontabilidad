@@ -249,7 +249,7 @@ export default function RemuneracionesManager({
       )}
 
       <div className={liqAVer ? 'hidden' : 'space-y-6'}>
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <div className="flex items-start gap-2 rounded-card border border-warning/25 bg-warning/[0.08] p-4 text-sm text-warning">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             Cálculo informativo y simplificado. Las tasas de AFP, salud y seguro de cesantía son
@@ -268,12 +268,13 @@ export default function RemuneracionesManager({
               <button
                 key={numero}
                 onClick={() => setMes(numero)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-control text-xs font-medium transition-colors
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                   mes === numero
-                    ? 'bg-gray-900 text-white'
+                    ? 'bg-brand text-white'
                     : tieneDatos
-                      ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                      : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'
+                      ? 'bg-surface border border-border text-ink font-medium hover:bg-background'
+                      : 'bg-surface border border-border text-muted hover:bg-background'
                 }`}
               >
                 {nombre.slice(0, 3)}
@@ -283,21 +284,22 @@ export default function RemuneracionesManager({
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>
+          <div className="rounded-control border border-danger/25 bg-danger/[0.08] p-3 text-sm text-danger">{error}</div>
         )}
 
         {/* Empleados */}
-        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+        <div className="bg-surface rounded-card border border-border overflow-hidden">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-gray-400" />
-              <h2 className="font-semibold text-gray-900 text-sm">
+              <Users className="h-4 w-4 text-muted" />
+              <h2 className="font-semibold text-ink text-sm">
                 Trabajadores · {MESES[mes - 1]} {anio}
               </h2>
             </div>
             <button
               onClick={() => abrirFormEmpleado()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800"
+              className="inline-flex items-center gap-1.5 rounded-control bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-hover
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
               <Plus className="h-3.5 w-3.5" />
               Agregar trabajador
@@ -305,12 +307,12 @@ export default function RemuneracionesManager({
           </div>
 
           {empleados.length === 0 ? (
-            <p className="text-gray-400 text-sm px-5 py-6">Aún no tienes trabajadores registrados</p>
+            <p className="text-muted text-sm px-5 py-6">Aún no tienes trabajadores registrados</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-400 text-xs border-b border-gray-100">
+                  <tr className="text-left text-muted text-xs border-b border-border">
                     <th className="px-5 py-2 font-medium">Nombre</th>
                     <th className="px-3 py-2 font-medium">RUT</th>
                     <th className="px-3 py-2 font-medium">Cargo</th>
@@ -324,12 +326,12 @@ export default function RemuneracionesManager({
                     const liq = liqPorEmpleado.get(emp.id)
                     const horasExtraMes = horasExtraDelMes(emp.id)
                     return (
-                      <tr key={emp.id} className="border-b border-gray-100 last:border-0">
-                        <td className="px-5 py-2.5 text-gray-900 font-medium">{emp.nombre}</td>
-                        <td className="px-3 py-2.5 text-gray-500">{emp.rut}</td>
-                        <td className="px-3 py-2.5 text-gray-500">{emp.cargo || '—'}</td>
-                        <td className="px-3 py-2.5 text-right text-gray-700">{formatCLP(emp.sueldo_base)}</td>
-                        <td className="px-3 py-2.5 text-right font-medium text-gray-900">
+                      <tr key={emp.id} className="border-b border-border last:border-0 hover:bg-background">
+                        <td className="px-5 py-2.5 text-ink font-medium">{emp.nombre}</td>
+                        <td className="px-3 py-2.5 text-muted">{emp.rut}</td>
+                        <td className="px-3 py-2.5 text-muted">{emp.cargo || '—'}</td>
+                        <td className="px-3 py-2.5 text-right text-ink tabular-nums">{formatCLP(emp.sueldo_base)}</td>
+                        <td className="px-3 py-2.5 text-right font-medium text-ink tabular-nums">
                           {liq ? formatCLP(liq.liquido_a_pago) : '—'}
                         </td>
                         <td className="px-5 py-2.5 text-right">
@@ -338,21 +340,23 @@ export default function RemuneracionesManager({
                               onClick={() =>
                                 setEmpleadoAsistActivo(empleadoAsistActivo === emp.id ? null : emp.id)
                               }
-                              className={`relative text-gray-400 hover:text-blue-600 ${
-                                empleadoAsistActivo === emp.id ? 'text-blue-600' : ''
+                              className={`relative text-muted hover:text-brand
+                                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
+                                empleadoAsistActivo === emp.id ? 'text-brand' : ''
                               }`}
                               title="Registrar asistencia"
                             >
                               <Clock className="h-3.5 w-3.5" />
                               {horasExtraMes > 0 && (
-                                <span className="absolute -right-1.5 -top-1.5 rounded-full bg-blue-600 px-1 text-[9px] font-medium text-white">
+                                <span className="absolute -right-1.5 -top-1.5 rounded-full bg-brand px-1 text-[9px] font-medium text-white">
                                   {horasExtraMes}h
                                 </span>
                               )}
                             </button>
                             <button
                               onClick={() => abrirFormEmpleado(emp)}
-                              className="text-gray-400 hover:text-blue-600"
+                              className="text-muted hover:text-brand
+                                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                               title="Editar trabajador"
                             >
                               <Pencil className="h-3.5 w-3.5" />
@@ -360,7 +364,8 @@ export default function RemuneracionesManager({
                             {liq && (
                               <button
                                 onClick={() => setVerLiqId(liq.id)}
-                                className="text-gray-400 hover:text-blue-600"
+                                className="text-muted hover:text-brand
+                                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                                 title="Ver / imprimir liquidación"
                               >
                                 <Printer className="h-3.5 w-3.5" />
@@ -368,7 +373,8 @@ export default function RemuneracionesManager({
                             )}
                             <button
                               onClick={() => abrirFormLiquidacion(emp)}
-                              className="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700"
+                              className="rounded-control bg-brand px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-hover
+                                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                             >
                               {liq ? 'Editar liquidación' : 'Generar liquidación'}
                             </button>
@@ -402,83 +408,91 @@ export default function RemuneracionesManager({
         {showFormEmpleado && (
           <form
             onSubmit={guardarEmpleado}
-            className="rounded-xl border border-gray-200 bg-white p-4 space-y-3"
+            className="rounded-card border border-border bg-surface p-4 space-y-3"
           >
-            <h3 className="text-sm font-semibold text-gray-900">
+            <h3 className="text-sm font-semibold text-ink">
               {editandoEmpleadoId ? 'Editar trabajador' : 'Nuevo trabajador'}
             </h3>
             <div className="flex flex-wrap gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-500">RUT</label>
+                <label className="mb-1 block text-xs font-medium text-muted">RUT</label>
                 <input
                   value={formEmpleado.rut}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, rut: e.target.value }))}
-                  className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-32 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                   placeholder="12.345.678-9"
                 />
               </div>
               <div className="flex-1 min-w-[160px]">
-                <label className="mb-1 block text-xs font-medium text-gray-500">Nombre completo</label>
+                <label className="mb-1 block text-xs font-medium text-muted">Nombre completo</label>
                 <input
                   value={formEmpleado.nombre}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, nombre: e.target.value }))}
-                  className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-full rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-500">Cargo</label>
+                <label className="mb-1 block text-xs font-medium text-muted">Cargo</label>
                 <input
                   value={formEmpleado.cargo}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, cargo: e.target.value }))}
-                  className="w-36 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-36 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 />
               </div>
             </div>
             <div className="flex flex-wrap gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-500">Sueldo base</label>
+                <label className="mb-1 block text-xs font-medium text-muted">Sueldo base</label>
                 <input
                   type="number"
                   value={formEmpleado.sueldo_base}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, sueldo_base: e.target.value }))}
-                  className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-32 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-500">AFP</label>
+                <label className="mb-1 block text-xs font-medium text-muted">AFP</label>
                 <input
                   value={formEmpleado.afp}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, afp: e.target.value }))}
-                  className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-32 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                   placeholder="Ej: Habitat"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-500">Salud</label>
+                <label className="mb-1 block text-xs font-medium text-muted">Salud</label>
                 <input
                   value={formEmpleado.salud}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, salud: e.target.value }))}
-                  className="w-32 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-32 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                   placeholder="Ej: Fonasa"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-500">Fecha ingreso</label>
+                <label className="mb-1 block text-xs font-medium text-muted">Fecha ingreso</label>
                 <input
                   type="date"
                   value={formEmpleado.fecha_ingreso}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, fecha_ingreso: e.target.value }))}
-                  className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-500">Jornada diaria (hrs)</label>
+                <label className="mb-1 block text-xs font-medium text-muted">Jornada diaria (hrs)</label>
                 <input
                   type="number"
                   step="0.5"
                   value={formEmpleado.horas_jornada_diaria}
                   onChange={(e) => setFormEmpleado((f) => ({ ...f, horas_jornada_diaria: e.target.value }))}
-                  className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-28 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                   placeholder="Ej: 8"
                 />
               </div>
@@ -486,14 +500,16 @@ export default function RemuneracionesManager({
                 <button
                   type="submit"
                   disabled={cargando}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-control bg-brand px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 >
-                  {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Guardar'}
+                  {cargando ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : 'Guardar'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowFormEmpleado(false)}
-                  className="text-sm text-gray-500 hover:text-gray-700"
+                  className="text-sm text-muted hover:text-ink
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 >
                   Cancelar
                 </button>
@@ -503,13 +519,13 @@ export default function RemuneracionesManager({
         )}
 
         {empleadoLiqActivo && (
-          <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
-            <h3 className="text-sm font-semibold text-gray-900">
+          <div className="rounded-card border border-border bg-surface p-4 space-y-4">
+            <h3 className="text-sm font-semibold text-ink">
               Liquidación de {empleados.find((e) => e.id === empleadoLiqActivo)?.nombre} · {MESES[mes - 1]} {anio}
             </h3>
 
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase text-gray-400">Haberes</p>
+              <p className="mb-2 text-xs font-semibold text-muted">Haberes</p>
               <div className="flex flex-wrap gap-3">
                 <CampoNumero label="Sueldo base" value={formLiq.sueldoBase} onChange={(v) => setFormLiq((f) => ({ ...f, sueldoBase: v }))} />
                 <CampoNumero label="Gratificación" value={formLiq.gratificacion} onChange={(v) => setFormLiq((f) => ({ ...f, gratificacion: v }))} />
@@ -518,8 +534,8 @@ export default function RemuneracionesManager({
                 <CampoNumero label="Bonos no imponibles" value={formLiq.bonosNoImponibles} onChange={(v) => setFormLiq((f) => ({ ...f, bonosNoImponibles: v }))} />
               </div>
               {horasExtraDelMes(empleadoLiqActivo) > 0 && (
-                <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg bg-blue-50 border border-blue-100 p-3">
-                  <p className="text-xs text-blue-800 w-full">
+                <div className="mt-3 flex flex-wrap items-end gap-3 rounded-control bg-background border border-border p-3">
+                  <p className="text-xs text-ink w-full">
                     Según la asistencia registrada, este trabajador tiene{' '}
                     <strong>{horasExtraDelMes(empleadoLiqActivo)} horas extra</strong> este mes. El Código
                     del Trabajo exige un recargo mínimo del 50% sobre el valor de la hora ordinaria —
@@ -533,16 +549,17 @@ export default function RemuneracionesManager({
                   <button
                     type="button"
                     onClick={() => aplicarHorasExtra(empleadoLiqActivo)}
-                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                    className="whitespace-nowrap rounded-control bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-hover
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                   >
-                    Usar en &quot;Horas extra&quot;
+                    Usar en Horas extra
                   </button>
                 </div>
               )}
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase text-gray-400">Descuentos</p>
+              <p className="mb-2 text-xs font-semibold text-muted">Descuentos</p>
               <div className="flex flex-wrap gap-3">
                 <CampoNumero label="% AFP" value={formLiq.porcentajeAfp} onChange={(v) => setFormLiq((f) => ({ ...f, porcentajeAfp: v }))} ancho="w-20" />
                 <CampoNumero label="% Salud" value={formLiq.porcentajeSalud} onChange={(v) => setFormLiq((f) => ({ ...f, porcentajeSalud: v }))} ancho="w-20" />
@@ -552,24 +569,24 @@ export default function RemuneracionesManager({
               </div>
             </div>
 
-            <div className="rounded-lg bg-gray-50 p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+            <div className="rounded-control bg-background p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
               <div>
-                <p className="text-xs text-gray-400">Total haberes</p>
-                <p className="font-semibold text-gray-900">{formatCLP(resultadoPreview.totalHaberes)}</p>
+                <p className="text-xs text-muted">Total haberes</p>
+                <p className="font-semibold text-ink tabular-nums">{formatCLP(resultadoPreview.totalHaberes)}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-400">Total descuentos</p>
-                <p className="font-semibold text-gray-900">{formatCLP(resultadoPreview.totalDescuentos)}</p>
+                <p className="text-xs text-muted">Total descuentos</p>
+                <p className="font-semibold text-ink tabular-nums">{formatCLP(resultadoPreview.totalDescuentos)}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-400">AFP + Salud + Cesantía</p>
-                <p className="font-semibold text-gray-900">
+                <p className="text-xs text-muted">AFP + Salud + Cesantía</p>
+                <p className="font-semibold text-ink tabular-nums">
                   {formatCLP(resultadoPreview.montoAfp + resultadoPreview.montoSalud + resultadoPreview.montoCesantia)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-blue-600">Líquido a pago</p>
-                <p className="font-bold text-blue-900">{formatCLP(resultadoPreview.liquidoAPago)}</p>
+                <p className="text-xs text-brand">Líquido a pago</p>
+                <p className="font-bold text-brand tabular-nums">{formatCLP(resultadoPreview.liquidoAPago)}</p>
               </div>
             </div>
 
@@ -577,13 +594,15 @@ export default function RemuneracionesManager({
               <button
                 onClick={() => guardarLiquidacion(empleadoLiqActivo)}
                 disabled={cargando}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-control bg-brand px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
-                {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Guardar liquidación'}
+                {cargando ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : 'Guardar liquidación'}
               </button>
               <button
                 onClick={() => setEmpleadoLiqActivo(null)}
-                className="text-sm text-gray-500 hover:text-gray-700"
+                className="text-sm text-muted hover:text-ink
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 Cancelar
               </button>
@@ -608,12 +627,13 @@ function CampoNumero({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-gray-500">{label}</label>
+      <label className="mb-1 block text-xs font-medium text-muted">{label}</label>
       <input
         type="number"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`${ancho} rounded-lg border border-gray-300 px-2 py-1.5 text-sm`}
+        className={`${ancho} rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]`}
       />
     </div>
   )
@@ -637,36 +657,41 @@ function LiquidacionImprimible({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between print:hidden">
-        <button onClick={onCerrar} className="text-sm text-gray-500 hover:text-gray-700">
+        <button
+          onClick={onCerrar}
+          className="text-sm text-muted hover:text-ink
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+        >
           ← Volver
         </button>
         <button
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="inline-flex items-center gap-1.5 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
         >
           <Printer className="h-4 w-4" />
           Imprimir / PDF
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200 p-8 text-sm max-w-2xl">
+      <div className="bg-surface rounded-card border border-border p-8 text-sm max-w-2xl">
         <div className="text-center mb-6">
-          <p className="font-semibold text-gray-900 text-base">LIQUIDACIÓN DE SUELDO</p>
-          <p className="text-gray-500">
+          <p className="font-semibold text-ink text-base">LIQUIDACIÓN DE SUELDO</p>
+          <p className="text-muted">
             {MESES[mes - 1]} {anio}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-1 mb-6 text-gray-600">
-          <p><span className="text-gray-400">Empleador:</span> {empresaNombre}</p>
-          <p><span className="text-gray-400">Trabajador:</span> {empleado.nombre}</p>
-          <p><span className="text-gray-400">RUT:</span> {empleado.rut}</p>
-          <p><span className="text-gray-400">Cargo:</span> {empleado.cargo || '—'}</p>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1 mb-6 text-ink">
+          <p><span className="text-muted">Empleador:</span> {empresaNombre}</p>
+          <p><span className="text-muted">Trabajador:</span> {empleado.nombre}</p>
+          <p><span className="text-muted">RUT:</span> {empleado.rut}</p>
+          <p><span className="text-muted">Cargo:</span> {empleado.cargo || '—'}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <p className="font-semibold text-gray-900 mb-2 border-b border-gray-200 pb-1">Haberes</p>
+            <p className="font-semibold text-ink mb-2 border-b border-border pb-1">Haberes</p>
             <Fila label="Sueldo base" valor={liquidacion.sueldo_base} />
             <Fila label="Gratificación" valor={liquidacion.gratificacion} />
             <Fila label="Horas extra" valor={liquidacion.horas_extra} />
@@ -675,7 +700,7 @@ function LiquidacionImprimible({
             <Fila label="Total haberes" valor={liquidacion.total_haberes} negrita />
           </div>
           <div>
-            <p className="font-semibold text-gray-900 mb-2 border-b border-gray-200 pb-1">Descuentos</p>
+            <p className="font-semibold text-ink mb-2 border-b border-border pb-1">Descuentos</p>
             <Fila label={`AFP (${liquidacion.porcentaje_afp}%)`} valor={liquidacion.monto_afp} />
             <Fila label={`Salud (${liquidacion.porcentaje_salud}%)`} valor={liquidacion.monto_salud} />
             <Fila label={`Seguro cesantía (${liquidacion.porcentaje_cesantia}%)`} valor={liquidacion.monto_cesantia} />
@@ -686,13 +711,13 @@ function LiquidacionImprimible({
         </div>
 
         <div className="mt-6 flex justify-end">
-          <div className="rounded-lg bg-blue-50 px-5 py-3 text-right">
-            <p className="text-xs text-blue-700">Líquido a pago</p>
-            <p className="text-lg font-bold text-blue-900">{formatCLP(liquidacion.liquido_a_pago)}</p>
+          <div className="rounded-control bg-background px-5 py-3 text-right">
+            <p className="text-xs text-brand">Líquido a pago</p>
+            <p className="text-lg font-bold text-brand tabular-nums">{formatCLP(liquidacion.liquido_a_pago)}</p>
           </div>
         </div>
 
-        <p className="mt-8 text-xs text-gray-400">
+        <p className="mt-8 text-xs text-muted">
           Documento generado por iContabilidad. Cálculo informativo — verifica las tasas previsionales
           y el impuesto único vigentes antes de usarlo como liquidación oficial.
         </p>
@@ -703,9 +728,9 @@ function LiquidacionImprimible({
 
 function Fila({ label, valor, negrita }: { label: string; valor: number; negrita?: boolean }) {
   return (
-    <div className={`flex justify-between py-1 ${negrita ? 'border-t border-gray-200 mt-1 pt-2 font-semibold text-gray-900' : 'text-gray-600'}`}>
+    <div className={`flex justify-between py-1 tabular-nums ${negrita ? 'border-t border-border mt-1 pt-2 font-semibold text-ink' : 'text-muted'}`}>
       <span>{label}</span>
-      <span className={negrita ? '' : 'text-gray-900'}>{formatCLP(valor)}</span>
+      <span className={negrita ? '' : 'text-ink'}>{formatCLP(valor)}</span>
     </div>
   )
 }
