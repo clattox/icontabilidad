@@ -85,6 +85,47 @@ export interface DocumentoCV {
   updated_at: string
 }
 
+export interface Empleado {
+  id: string
+  empresa_id: string
+  rut: string
+  nombre: string
+  cargo: string | null
+  sueldo_base: number
+  afp: string | null
+  salud: string | null
+  fecha_ingreso: string | null
+  activo: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Liquidacion {
+  id: string
+  empresa_id: string
+  empleado_id: string
+  periodo_id: string
+  mes: number
+  sueldo_base: number
+  gratificacion: number
+  horas_extra: number
+  bonos: number
+  bonos_no_imponibles: number
+  total_haberes: number
+  porcentaje_afp: number
+  monto_afp: number
+  porcentaje_salud: number
+  monto_salud: number
+  porcentaje_cesantia: number
+  monto_cesantia: number
+  impuesto_unico: number
+  otros_descuentos: number
+  total_descuentos: number
+  liquido_a_pago: number
+  created_at: string
+  updated_at: string
+}
+
 export interface FactorSii {
   id: string
   anio: number

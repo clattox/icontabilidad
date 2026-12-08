@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Building2, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History } from 'lucide-react'
+import { ArrowLeft, Building2, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
 import type { Empresa, Movimiento, DocumentoCV } from '@/types'
 
@@ -193,6 +193,15 @@ export default async function EmpresaPage({
           <Award className="w-6 h-6 text-fuchsia-500 mb-3" />
           <h3 className="font-semibold text-gray-900 text-sm">Certificado Honorarios</h3>
           <p className="text-gray-400 text-xs mt-1">Por persona y año</p>
+        </Link>
+        <Link
+          href={`/dashboard/empresa/${id}/remuneraciones`}
+          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
+            hover:shadow-sm transition-all"
+        >
+          <Users className="w-6 h-6 text-orange-500 mb-3" />
+          <h3 className="font-semibold text-gray-900 text-sm">Remuneraciones</h3>
+          <p className="text-gray-400 text-xs mt-1">Trabajadores y liquidaciones</p>
         </Link>
       </div>
 
