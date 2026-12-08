@@ -62,8 +62,9 @@ export default async function F29Page({
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500
-          hover:text-gray-900 transition-colors mb-6"
+        className="inline-flex items-center gap-1.5 text-sm text-muted
+          hover:text-ink transition-colors mb-6
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
         {emp.razon_social}
@@ -71,8 +72,8 @@ export default async function F29Page({
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Propuesta de F29</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-display font-semibold text-ink">Propuesta de F29</h1>
+          <p className="text-muted text-sm mt-1">
             Cálculo informativo de IVA a partir del Libro de Compras y Ventas · Período {periodoActivo.anio}
           </p>
         </div>
@@ -83,10 +84,11 @@ export default async function F29Page({
               <Link
                 key={p.id}
                 href={`/dashboard/empresa/${id}/f29?periodo=${p.anio}`}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-control text-sm font-medium transition-colors
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                   p.id === periodoActivo.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                    ? 'bg-brand text-white'
+                    : 'bg-surface border border-border text-muted hover:bg-background'
                 }`}
               >
                 {p.anio}
@@ -96,7 +98,7 @@ export default async function F29Page({
         )}
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 mb-6">
+      <div className="flex items-start gap-2 rounded-card border border-warning/25 bg-warning/[0.08] p-4 text-sm text-warning mb-6">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           Esta propuesta es solo informativa, calculada con los documentos que registraste en el
@@ -111,10 +113,10 @@ export default async function F29Page({
         const urgente = venc.diasRestantes <= 3
         return (
           <div
-            className={`flex items-start gap-2 rounded-xl border p-4 text-sm mb-6 ${
+            className={`flex items-start gap-2 rounded-card border p-4 text-sm mb-6 ${
               urgente
-                ? 'border-red-200 bg-red-50 text-red-800'
-                : 'border-orange-200 bg-orange-50 text-orange-800'
+                ? 'border-danger/25 bg-danger/[0.08] text-danger'
+                : 'border-warning/25 bg-warning/[0.08] text-warning'
             }`}
           >
             <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" />
@@ -131,12 +133,13 @@ export default async function F29Page({
       })()}
 
       {!hayDatos ? (
-        <div className="bg-white rounded-2xl border border-gray-200 text-center py-16">
-          <Receipt className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">Aún no hay documentos registrados en este período</p>
+        <div className="bg-surface rounded-card border border-border text-center py-16">
+          <Receipt className="w-10 h-10 text-muted mx-auto mb-3" />
+          <p className="text-muted text-sm">Aún no hay documentos registrados en este período</p>
           <Link
             href={`/dashboard/empresa/${id}/libro-cv?periodo=${periodoActivo.anio}`}
-            className="inline-block mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium"
+            className="inline-block mt-4 text-sm text-brand hover:text-brand-hover font-medium
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             Ir al Libro de Compras y Ventas
           </Link>
@@ -153,12 +156,13 @@ export default async function F29Page({
                 <Link
                   key={numero}
                   href={`/dashboard/empresa/${id}/f29?periodo=${periodoActivo.anio}&mes=${numero}`}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-control text-xs transition-colors
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
                     mesActivo === numero
-                      ? 'bg-gray-900 text-white'
+                      ? 'bg-brand text-white font-medium'
                       : tieneDatos
-                        ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                        : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'
+                        ? 'bg-surface border border-border text-ink font-medium hover:bg-background'
+                        : 'bg-surface border border-border text-muted hover:bg-background'
                   }`}
                 >
                   {nombre.slice(0, 3)}
@@ -168,7 +172,7 @@ export default async function F29Page({
           </div>
 
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium text-gray-500">
+            <h2 className="text-sm font-medium text-muted">
               {MESES[mesActivo - 1]} {periodoActivo.anio}
             </h2>
             <ExportButtons
@@ -190,33 +194,33 @@ export default async function F29Page({
 
           {/* Resumen del mes */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-gray-200 rounded-xl p-5">
-              <p className="text-xs font-medium text-gray-500 mb-1">Débito Fiscal (IVA Ventas)</p>
-              <p className="text-xl font-bold text-gray-900">{formatCLP(datoMes.debitoFiscal)}</p>
+            <div className="bg-surface border border-border rounded-card p-5">
+              <p className="text-xs font-medium text-muted mb-1">Débito Fiscal (IVA Ventas)</p>
+              <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(datoMes.debitoFiscal)}</p>
             </div>
-            <div className="bg-white border border-gray-200 rounded-xl p-5">
-              <p className="text-xs font-medium text-gray-500 mb-1">Crédito Fiscal (IVA Compras)</p>
-              <p className="text-xl font-bold text-gray-900">{formatCLP(datoMes.creditoFiscal)}</p>
+            <div className="bg-surface border border-border rounded-card p-5">
+              <p className="text-xs font-medium text-muted mb-1">Crédito Fiscal (IVA Compras)</p>
+              <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(datoMes.creditoFiscal)}</p>
             </div>
-            <div className="bg-white border border-gray-200 rounded-xl p-5">
-              <p className="text-xs font-medium text-gray-500 mb-1">Remanente mes anterior</p>
-              <p className="text-xl font-bold text-gray-900">{formatCLP(datoMes.remanenteAnterior)}</p>
+            <div className="bg-surface border border-border rounded-card p-5">
+              <p className="text-xs font-medium text-muted mb-1">Remanente mes anterior</p>
+              <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(datoMes.remanenteAnterior)}</p>
             </div>
             <div
-              className={`border rounded-xl p-5 ${
-                datoMes.ivaAPagar > 0 ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'
+              className={`border rounded-card p-5 ${
+                datoMes.ivaAPagar > 0 ? 'bg-danger/[0.08] border-danger/20' : 'bg-success/[0.08] border-success/20'
               }`}
             >
               <p
                 className={`text-xs font-medium mb-1 ${
-                  datoMes.ivaAPagar > 0 ? 'text-red-700' : 'text-blue-700'
+                  datoMes.ivaAPagar > 0 ? 'text-danger' : 'text-success'
                 }`}
               >
                 {datoMes.ivaAPagar > 0 ? 'IVA a pagar' : 'Remanente a favor'}
               </p>
               <p
-                className={`text-xl font-bold ${
-                  datoMes.ivaAPagar > 0 ? 'text-red-900' : 'text-blue-900'
+                className={`text-xl font-semibold tabular-nums ${
+                  datoMes.ivaAPagar > 0 ? 'text-danger' : 'text-success'
                 }`}
               >
                 {formatCLP(datoMes.ivaAPagar > 0 ? datoMes.ivaAPagar : datoMes.remanenteNuevo)}
@@ -228,14 +232,14 @@ export default async function F29Page({
           <GraficoF29 datos={f29Anual} />
 
           {/* Tabla anual */}
-          <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 bg-gray-50/50">
-              <h2 className="font-semibold text-gray-900 text-sm">Resumen anual</h2>
+          <div className="bg-surface rounded-card border border-border overflow-hidden">
+            <div className="px-5 py-4 border-b border-border">
+              <h2 className="font-semibold text-ink text-sm">Resumen anual</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-400 text-xs border-b border-gray-100">
+                  <tr className="text-left text-muted text-xs border-b border-border">
                     <th className="px-5 py-2 font-medium">Mes</th>
                     <th className="px-3 py-2 font-medium text-right">Débito Fiscal</th>
                     <th className="px-3 py-2 font-medium text-right">Crédito Fiscal</th>
@@ -248,18 +252,18 @@ export default async function F29Page({
                   {f29Anual.map((m) => (
                     <tr
                       key={m.mes}
-                      className={`border-b border-gray-100 last:border-0 ${
-                        m.mes === mesActivo ? 'bg-blue-50/50' : ''
+                      className={`border-b border-border last:border-0 transition-colors ${
+                        m.mes === mesActivo ? 'bg-brand/[0.05]' : ''
                       }`}
                     >
-                      <td className="px-5 py-2.5 text-gray-700">{MESES[m.mes - 1]}</td>
-                      <td className="px-3 py-2.5 text-right text-gray-900">{formatCLP(m.debitoFiscal)}</td>
-                      <td className="px-3 py-2.5 text-right text-gray-900">{formatCLP(m.creditoFiscal)}</td>
-                      <td className="px-3 py-2.5 text-right text-gray-500">{formatCLP(m.remanenteAnterior)}</td>
-                      <td className="px-3 py-2.5 text-right font-medium text-red-600">
+                      <td className="px-5 py-2.5 text-ink">{MESES[m.mes - 1]}</td>
+                      <td className="px-3 py-2.5 text-right text-ink tabular-nums">{formatCLP(m.debitoFiscal)}</td>
+                      <td className="px-3 py-2.5 text-right text-ink tabular-nums">{formatCLP(m.creditoFiscal)}</td>
+                      <td className="px-3 py-2.5 text-right text-muted tabular-nums">{formatCLP(m.remanenteAnterior)}</td>
+                      <td className="px-3 py-2.5 text-right font-medium text-danger tabular-nums">
                         {m.ivaAPagar > 0 ? formatCLP(m.ivaAPagar) : '—'}
                       </td>
-                      <td className="px-5 py-2.5 text-right font-medium text-blue-600">
+                      <td className="px-5 py-2.5 text-right font-medium text-success tabular-nums">
                         {m.remanenteNuevo > 0 ? formatCLP(m.remanenteNuevo) : '—'}
                       </td>
                     </tr>

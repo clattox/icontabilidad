@@ -19,18 +19,18 @@ export default function GraficoF29({ datos }: { datos: F29Mes[] }) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden print:hidden">
-      <div className="px-5 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
-        <h2 className="font-semibold text-gray-900 text-sm">Débito, Crédito e IVA a pagar por mes</h2>
-        <div className="flex items-center gap-3 text-xs text-gray-500">
+    <div className="bg-surface rounded-card border border-border overflow-hidden print:hidden">
+      <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 className="font-semibold text-ink text-sm">Débito, Crédito e IVA a pagar por mes</h2>
+        <div className="flex items-center gap-3 text-xs text-muted">
           <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block" /> Débito
+            <span className="w-2.5 h-2.5 rounded-sm bg-ink inline-block" /> Débito
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Crédito
+            <span className="w-2.5 h-2.5 rounded-sm bg-brand inline-block" /> Crédito
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-red-500 inline-block" /> IVA a pagar
+            <span className="w-2.5 h-2.5 rounded-sm bg-danger inline-block" /> IVA a pagar
           </span>
         </div>
       </div>
@@ -43,9 +43,9 @@ export default function GraficoF29({ datos }: { datos: F29Mes[] }) {
           {datos.map((m, i) => {
             const x = paddingIzq + i * (anchoGrupo + gapMes)
             const barras = [
-              { v: m.debitoFiscal, color: '#3b82f6' },
-              { v: m.creditoFiscal, color: '#10b981' },
-              { v: m.ivaAPagar, color: '#ef4444' },
+              { v: m.debitoFiscal, color: 'var(--color-ink)' },
+              { v: m.creditoFiscal, color: 'var(--color-brand)' },
+              { v: m.ivaAPagar, color: 'var(--color-danger)' },
             ]
             return (
               <g key={m.mes}>
@@ -70,7 +70,7 @@ export default function GraficoF29({ datos }: { datos: F29Mes[] }) {
                   y={alto + 16}
                   textAnchor="middle"
                   fontSize="10"
-                  fill="#9ca3af"
+                  fill="var(--color-muted)"
                 >
                   {MESES[m.mes - 1].slice(0, 3)}
                 </text>
