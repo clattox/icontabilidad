@@ -1,0 +1,391 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { formatCLP } from '@/lib/utils'
+import {
+  leerHojas,
+  parsearHojaCaja,
+  type ResultadoParseo,
+} from '@/lib/excelImport'
+import type { PlanCuenta } from '@/types'
+import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
+
+type Paso = 'subir' | 'mapear' | 'confirmando' | 'listo'
+
+export default function ImportarExcel({
+  empresaId,
+  periodoId,
+  anio,
+  cuentasExistentes,
+}: {
+  empresaId: string
+  periodoId: string
+  anio: number
+  cuentasExistentes: PlanCuenta[]
+}) {
+  const router = useRouter()
+  const supabase = createClient()
+
+  const [paso, setPaso] = useState<Paso>('subir')
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const [hojas, setHojas] = useState<string[]>([])
+  const [hojaSeleccionada, setHojaSeleccionada] = useState('')
+  const [resultado, setResultado] = useState<ResultadoParseo | null>(null)
+  // nombre de categoria del excel -> id de cuenta existente, o '' para crear nueva
+  const [mapeo, setMapeo] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
+  const [cargando, setCargando] = useState(false)
+  const [resumenImport, setResumenImport] = useState<{ movimientos: number; cuentasCreadas: number } | null>(null)
+
+  async function onArchivoSeleccionado(f: File) {
+    setError(null)
+    setArchivo(f)
+    try {
+      const nombres = await leerHojas(f)
+      setHojas(nombres)
+      // preseleccionar una hoja que parezca de caja americano
+      const candidata = nombres.find((n) => /^C_A_|CAJA/i.test(n)) ?? nombres[0]
+      setHojaSeleccionada(candidata)
+    } catch {
+      setError('No se pudo leer el archivo. Verifica que sea un .xlsx o .xlsm válido.')
+    }
+  }
+
+  async function analizarHoja() {
+    if (!archivo || !hojaSeleccionada) return
+    setError(null)
+    setCargando(true)
+    try {
+      const res = await parsearHojaCaja(archivo, hojaSeleccionada, anio)
+      if (res.categorias.length === 0 || res.filas.length === 0) {
+        setError(
+          'No se detectaron movimientos con montos en esta hoja. Prueba con otra hoja del archivo.'
+        )
+        setCargando(false)
+        return
+      }
+      setResultado(res)
+      // mapeo inicial: buscar coincidencia por nombre con cuentas existentes
+      const inicial: Record<string, string> = {}
+      for (const cat of res.categorias) {
+        const match = cuentasExistentes.find(
+          (c) => c.nombre.trim().toUpperCase() === cat.nombre.trim().toUpperCase()
+        )
+        inicial[cat.nombre] = match ? match.id : ''
+      }
+      setMapeo(inicial)
+      setPaso('mapear')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al analizar la hoja')
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  async function confirmarImportacion() {
+    if (!resultado) return
+    setCargando(true)
+    setError(null)
+    setPaso('confirmando')
+    try {
+      // 1. crear las cuentas nuevas que hagan falta (mapeo === '')
+      const nombreACuentaId = new Map<string, string>()
+      for (const cat of resultado.categorias) {
+        const idExistente = mapeo[cat.nombre]
+        if (idExistente) {
+          nombreACuentaId.set(cat.nombre, idExistente)
+        }
+      }
+      const categoriasNuevas = resultado.categorias.filter((c) => !mapeo[c.nombre])
+      let cuentasCreadas = 0
+
+      if (categoriasNuevas.length > 0) {
+        // calcular siguiente código disponible (simple: 300 en adelante para cuentas importadas)
+        const codigosExistentes = new Set(cuentasExistentes.map((c) => c.codigo))
+        let siguienteCodigo = 300
+        const nuevasRows = categoriasNuevas.map((cat) => {
+          while (codigosExistentes.has(String(siguienteCodigo))) siguienteCodigo++
+          const codigo = String(siguienteCodigo)
+          codigosExistentes.add(codigo)
+          siguienteCodigo++
+          return {
+            empresa_id: empresaId,
+            codigo,
+            nombre: cat.nombre,
+            tipo: 'resultado' as const,
+            activa: true,
+          }
+        })
+        const { data: insertadas, error: errCuentas } = await supabase
+          .from('plan_cuentas')
+          .insert(nuevasRows)
+          .select()
+        if (errCuentas) throw errCuentas
+        for (const row of insertadas ?? []) {
+          nombreACuentaId.set(row.nombre, row.id)
+        }
+        cuentasCreadas = nuevasRows.length
+      }
+
+      // 2. construir los movimientos
+      const movimientosAInsertar: Array<{
+        periodo_id: string
+        empresa_id: string
+        fecha: string
+        mes: number
+        n_comprobante: string | null
+        detalle: string
+        cuenta_id: string
+        debe: number
+        haber: number
+      }> = []
+
+      for (const fila of resultado.filas) {
+        if (!fila.fecha) continue // sin fecha resoluble, se omite
+        const mes = Number(fila.fecha.slice(5, 7))
+        for (const [catNombre, montos] of Object.entries(fila.montos)) {
+          const cuentaId = nombreACuentaId.get(catNombre)
+          if (!cuentaId) continue
+          if (montos.debe === 0 && montos.haber === 0) continue
+          movimientosAInsertar.push({
+            periodo_id: periodoId,
+            empresa_id: empresaId,
+            fecha: fila.fecha,
+            mes,
+            n_comprobante: fila.nComprobante,
+            detalle: fila.detalle || '(importado desde Excel)',
+            cuenta_id: cuentaId,
+            debe: montos.debe,
+            haber: montos.haber,
+          })
+        }
+      }
+
+      if (movimientosAInsertar.length === 0) {
+        throw new Error(
+          'Ninguna fila tenía una fecha reconocible, no se importó ningún movimiento.'
+        )
+      }
+
+      // Insertar en lotes de 500 para no exceder límites de la API
+      for (let i = 0; i < movimientosAInsertar.length; i += 500) {
+        const lote = movimientosAInsertar.slice(i, i + 500)
+        const { error: errMov } = await supabase.from('movimientos').insert(lote)
+        if (errMov) throw errMov
+      }
+
+      setResumenImport({ movimientos: movimientosAInsertar.length, cuentasCreadas })
+      setPaso('listo')
+      router.refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al importar los datos')
+      setPaso('mapear')
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  return (
+    <div className="max-w-3xl">
+      {error && (
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {paso === 'subir' && (
+        <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
+          <Upload className="mx-auto mb-3 h-8 w-8 text-gray-400" />
+          <p className="mb-1 font-medium text-gray-900">Sube tu archivo Excel</p>
+          <p className="mb-4 text-sm text-gray-500">
+            Soporta .xlsx y .xlsm — funciona con el formato de Caja Americano
+            (columnas DEBE/HABER por categoría).
+          </p>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+            <FileSpreadsheet className="h-4 w-4" />
+            Elegir archivo
+            <input
+              type="file"
+              accept=".xlsx,.xlsm,.xls"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) onArchivoSeleccionado(f)
+              }}
+            />
+          </label>
+
+          {archivo && hojas.length > 0 && (
+            <div className="mt-6 border-t pt-6 text-left">
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Archivo: {archivo.name}
+              </label>
+              <label className="mb-1 mt-3 block text-sm font-medium text-gray-700">
+                ¿Qué hoja quieres importar?
+              </label>
+              <select
+                value={hojaSeleccionada}
+                onChange={(e) => setHojaSeleccionada(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              >
+                {hojas.map((h) => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={analizarHoja}
+                disabled={cargando}
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+              >
+                {cargando ? 'Analizando...' : 'Analizar hoja'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {paso === 'mapear' && resultado && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-gray-200 bg-white p-4">
+            <p className="text-sm text-gray-600">
+              Se detectaron <strong>{resultado.categorias.length}</strong> categorías
+              con movimientos y <strong>{resultado.filas.length}</strong> filas de
+              datos en la hoja <strong>{resultado.hoja}</strong>.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-gray-200 bg-white p-4">
+            <h3 className="mb-3 text-sm font-semibold text-gray-900">
+              Mapea cada categoría a una cuenta
+            </h3>
+            <div className="space-y-2">
+              {resultado.categorias.map((cat) => (
+                <div
+                  key={cat.nombre}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{cat.nombre}</p>
+                    <p className="text-xs text-gray-500">
+                      {cat.filasConMonto} fila{cat.filasConMonto !== 1 ? 's' : ''} con monto
+                    </p>
+                  </div>
+                  <select
+                    value={mapeo[cat.nombre] ?? ''}
+                    onChange={(e) =>
+                      setMapeo((prev) => ({ ...prev, [cat.nombre]: e.target.value }))
+                    }
+                    className="w-64 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  >
+                    <option value="">➕ Crear cuenta nueva &quot;{cat.nombre}&quot;</option>
+                    {cuentasExistentes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.codigo} · {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-gray-200 bg-white p-4">
+            <h3 className="mb-3 text-sm font-semibold text-gray-900">
+              Vista previa (primeras 5 filas)
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-gray-500">
+                    <th className="pb-2 pr-3">Fila</th>
+                    <th className="pb-2 pr-3">Fecha</th>
+                    <th className="pb-2 pr-3">Detalle</th>
+                    <th className="pb-2 pr-3">Categoría</th>
+                    <th className="pb-2 pr-3 text-right">Debe</th>
+                    <th className="pb-2 text-right">Haber</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resultado.filas.slice(0, 5).flatMap((f) =>
+                    Object.entries(f.montos).map(([cat, m], j) => (
+                      <tr key={`${f.filaExcel}-${j}`} className="border-t border-gray-100">
+                        <td className="py-1.5 pr-3 text-gray-400">{f.filaExcel}</td>
+                        <td className="py-1.5 pr-3">{f.fecha ?? '⚠️ sin fecha'}</td>
+                        <td className="py-1.5 pr-3">{f.detalle}</td>
+                        <td className="py-1.5 pr-3">{cat}</td>
+                        <td className="py-1.5 pr-3 text-right">
+                          {m.debe ? formatCLP(m.debe) : ''}
+                        </td>
+                        <td className="py-1.5 text-right">
+                          {m.haber ? formatCLP(m.haber) : ''}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {resultado.filas.some((f) => !f.fecha) && (
+              <p className="mt-3 text-xs text-amber-600">
+                ⚠️ Algunas filas no tienen una fecha reconocible y se omitirán al
+                importar.
+              </p>
+            )}
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={() => setPaso('subir')}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Volver
+            </button>
+            <button
+              onClick={confirmarImportacion}
+              disabled={cargando}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {cargando ? 'Importando...' : 'Confirmar e importar'}
+              <CheckCircle2 className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {paso === 'confirmando' && (
+        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+          Importando movimientos...
+        </div>
+      )}
+
+      {paso === 'listo' && resumenImport && (
+        <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-center">
+          <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-green-600" />
+          <p className="font-medium text-green-900">
+            Se importaron {resumenImport.movimientos} movimientos
+            {resumenImport.cuentasCreadas > 0 &&
+              ` y se crearon ${resumenImport.cuentasCreadas} cuentas nuevas`}
+            .
+          </p>
+          <button
+            onClick={() => {
+              setPaso('subir')
+              setArchivo(null)
+              setResultado(null)
+              setResumenImport(null)
+            }}
+            className="mt-4 text-sm font-medium text-blue-600 hover:underline"
+          >
+            Importar otro archivo
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
