@@ -158,36 +158,37 @@ export default function CajaAmericano({
       )}
       {/* Resumen */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white border border-gray-200 rounded-xl p-5">
-          <div className="flex items-center gap-2 text-green-600 mb-1">
+        <div className="bg-surface border border-border rounded-card p-5">
+          <div className="flex items-center gap-2 text-success mb-1">
             <TrendingUp className="w-4 h-4" />
             <span className="text-xs font-medium">Ingresos</span>
           </div>
-          <p className="text-xl font-bold text-gray-900">{formatCLP(totales.ingresos)}</p>
+          <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.ingresos)}</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-5">
-          <div className="flex items-center gap-2 text-red-600 mb-1">
+        <div className="bg-surface border border-border rounded-card p-5">
+          <div className="flex items-center gap-2 text-danger mb-1">
             <TrendingDown className="w-4 h-4" />
             <span className="text-xs font-medium">Egresos</span>
           </div>
-          <p className="text-xl font-bold text-gray-900">{formatCLP(totales.egresos)}</p>
+          <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.egresos)}</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-5">
-          <div className="flex items-center gap-2 text-blue-600 mb-1">
+        <div className="bg-surface border border-border rounded-card p-5">
+          <div className="flex items-center gap-2 text-muted mb-1">
             <Wallet className="w-4 h-4" />
             <span className="text-xs font-medium">Saldo</span>
           </div>
-          <p className="text-xl font-bold text-gray-900">{formatCLP(totales.saldo)}</p>
+          <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.saldo)}</p>
         </div>
       </div>
 
       {/* Header + botón agregar */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-semibold text-gray-900">Movimientos</h2>
+        <h2 className="font-semibold text-ink">Movimientos</h2>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700
-            text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          className="flex items-center gap-2 bg-brand hover:bg-brand-hover active:bg-brand-hover
+            text-white px-4 py-2 rounded-control text-sm font-medium transition-colors
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
         >
           {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           {showForm ? 'Cancelar' : 'Nuevo movimiento'}
@@ -198,45 +199,46 @@ export default function CajaAmericano({
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-gray-200 rounded-xl p-5 mb-6 space-y-4"
+          className="bg-surface border border-border rounded-card p-5 mb-6 space-y-4"
         >
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">Fecha</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">Fecha</label>
               <input
                 type="date"
                 value={form.fecha}
                 onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">N° Comprobante</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">N° Comprobante</label>
               <input
                 type="text"
                 value={form.n_comprobante}
                 onChange={(e) => setForm((f) => ({ ...f, n_comprobante: e.target.value }))}
                 placeholder="Opcional"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
+                  placeholder:text-muted
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">Tipo</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">Tipo</label>
               <select
                 value={form.tipo}
                 onChange={(e) => setForm((f) => ({ ...f, tipo: e.target.value as Tipo }))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 <option value="ingreso">Ingreso</option>
                 <option value="egreso">Egreso</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">Monto</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">Monto</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -244,21 +246,22 @@ export default function CajaAmericano({
                 onChange={(e) => setForm((f) => ({ ...f, monto: e.target.value }))}
                 placeholder="0"
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm tabular-nums transition-colors
+                  placeholder:text-muted
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">Cuenta</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">Cuenta</label>
               <select
                 value={form.cuenta_id}
                 onChange={(e) => setForm((f) => ({ ...f, cuenta_id: e.target.value }))}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 {cuentas.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -268,21 +271,22 @@ export default function CajaAmericano({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">Detalle</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">Detalle</label>
               <input
                 type="text"
                 value={form.detalle}
                 onChange={(e) => setForm((f) => ({ ...f, detalle: e.target.value }))}
                 placeholder="Descripción del movimiento"
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
+                  placeholder:text-muted
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               />
             </div>
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-3.5 py-2.5 rounded-lg">
+            <div className="bg-danger/[0.08] border border-danger/25 text-danger text-sm px-3.5 py-2.5 rounded-control">
               {error}
             </div>
           )}
@@ -290,13 +294,14 @@ export default function CajaAmericano({
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700
-              disabled:bg-blue-400 text-white px-4 py-2.5 rounded-lg text-sm font-medium
-              transition-colors w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover active:bg-brand-hover
+              disabled:opacity-50 text-white px-4 py-2.5 rounded-control text-sm font-medium
+              transition-colors w-full sm:w-auto
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
                 Guardando...
               </>
             ) : (
@@ -307,17 +312,17 @@ export default function CajaAmericano({
       )}
 
       {/* Tabla de movimientos */}
-      <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+      <div className="bg-surface rounded-card border border-border overflow-hidden">
         {filasVisibles.length === 0 ? (
           <div className="text-center py-16">
-            <Wallet className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 text-sm">Aún no hay movimientos en este período</p>
+            <Wallet className="w-10 h-10 text-muted mx-auto mb-3" />
+            <p className="text-muted text-sm">Aún no hay movimientos en este período</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
+                <tr className="border-b border-border text-left text-xs text-muted">
                   <th className="px-4 py-3 font-medium">Fecha</th>
                   <th className="px-4 py-3 font-medium">N°</th>
                   <th className="px-4 py-3 font-medium">Detalle</th>
@@ -330,31 +335,32 @@ export default function CajaAmericano({
               </thead>
               <tbody>
                 {filasVisibles.map((m) => (
-                  <tr key={m.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                  <tr key={m.id} className="border-b border-border last:border-0 hover:bg-background transition-colors">
+                    <td className="px-4 py-3 text-muted whitespace-nowrap tabular-nums">
                       {new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL')}
                     </td>
-                    <td className="px-4 py-3 text-gray-500">{m.n_comprobante || '—'}</td>
-                    <td className="px-4 py-3 text-gray-900">{m.detalle}</td>
-                    <td className="px-4 py-3 text-gray-600">{m.plan_cuentas?.nombre ?? '—'}</td>
-                    <td className="px-4 py-3 text-right text-green-600 font-medium">
+                    <td className="px-4 py-3 text-muted tabular-nums">{m.n_comprobante || '—'}</td>
+                    <td className="px-4 py-3 text-ink">{m.detalle}</td>
+                    <td className="px-4 py-3 text-muted">{m.plan_cuentas?.nombre ?? '—'}</td>
+                    <td className="px-4 py-3 text-right text-success font-medium tabular-nums">
                       {m.debe > 0 ? formatCLP(m.debe) : '—'}
                     </td>
-                    <td className="px-4 py-3 text-right text-red-600 font-medium">
+                    <td className="px-4 py-3 text-right text-danger font-medium tabular-nums">
                       {m.haber > 0 ? formatCLP(m.haber) : '—'}
                     </td>
-                    <td className="px-4 py-3 text-right text-gray-900 font-medium whitespace-nowrap">
+                    <td className="px-4 py-3 text-right text-ink font-medium whitespace-nowrap tabular-nums">
                       {formatCLP(m.saldoAcumulado)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => handleDelete(m.id)}
                         disabled={deletingId === m.id}
-                        className="text-gray-400 hover:text-red-600 transition-colors"
+                        className="text-muted hover:text-danger transition-colors
+                          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                         title="Eliminar"
                       >
                         {deletingId === m.id ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
                         ) : (
                           <Trash2 className="w-4 h-4" />
                         )}
