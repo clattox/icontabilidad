@@ -26,6 +26,7 @@ export default function PlanCuentasManager({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [cambiandoTipoId, setCambiandoTipoId] = useState<string | null>(null)
   const [form, setForm] = useState({ codigo: '', nombre: '', tipo: 'activo' as PlanCuenta['tipo'] })
 
   async function crear(e: React.FormEvent) {
@@ -57,6 +58,14 @@ export default function PlanCuentasManager({
     setTogglingId(c.id)
     await supabase.from('plan_cuentas').update({ activa: !c.activa }).eq('id', c.id)
     setTogglingId(null)
+    router.refresh()
+  }
+
+  async function cambiarTipo(c: PlanCuenta, nuevoTipo: PlanCuenta['tipo']) {
+    if (nuevoTipo === c.tipo) return
+    setCambiandoTipoId(c.id)
+    await supabase.from('plan_cuentas').update({ tipo: nuevoTipo }).eq('id', c.id)
+    setCambiandoTipoId(null)
     router.refresh()
   }
 
@@ -142,17 +151,32 @@ export default function PlanCuentasManager({
                       {c.nombre}
                     </td>
                     <td className="px-5 py-2.5 text-right">
-                      <button
-                        onClick={() => toggleActiva(c)}
-                        disabled={togglingId === c.id}
-                        className={`inline-flex items-center gap-1 text-xs font-medium ${
-                          c.activa ? 'text-gray-400 hover:text-red-600' : 'text-gray-400 hover:text-green-600'
-                        }`}
-                        title={c.activa ? 'Desactivar' : 'Activar'}
-                      >
-                        <Power className="h-3.5 w-3.5" />
-                        {c.activa ? 'Desactivar' : 'Activar'}
-                      </button>
+                      <div className="flex items-center justify-end gap-3">
+                        <select
+                          value={c.tipo}
+                          disabled={cambiandoTipoId === c.id}
+                          onChange={(e) => cambiarTipo(c, e.target.value as PlanCuenta['tipo'])}
+                          className="rounded-lg border border-gray-200 px-2 py-1 text-xs text-gray-600"
+                          title="Cambiar tipo de cuenta"
+                        >
+                          {TIPOS.map((t) => (
+                            <option key={t.value} value={t.value}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          onClick={() => toggleActiva(c)}
+                          disabled={togglingId === c.id}
+                          className={`inline-flex items-center gap-1 text-xs font-medium ${
+                            c.activa ? 'text-gray-400 hover:text-red-600' : 'text-gray-400 hover:text-green-600'
+                          }`}
+                          title={c.activa ? 'Desactivar' : 'Activar'}
+                        >
+                          <Power className="h-3.5 w-3.5" />
+                          {c.activa ? 'Desactivar' : 'Activar'}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
