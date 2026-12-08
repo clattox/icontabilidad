@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import RemuneracionesManager from '@/components/remuneraciones/RemuneracionesManager'
-import type { Empresa, Periodo, Empleado, Liquidacion } from '@/types'
+import type { Empresa, Periodo, Empleado, Liquidacion, Asistencia } from '@/types'
 
 export default async function RemuneracionesPage({
   params,
@@ -39,9 +39,15 @@ export default async function RemuneracionesPage({
 
   if (!periodoActivo) notFound()
 
-  const [{ data: empleados }, { data: liquidaciones }] = await Promise.all([
+  const [{ data: empleados }, { data: liquidaciones }, { data: asistencias }] = await Promise.all([
     supabase.from('empleados').select('*').eq('empresa_id', id).eq('activo', true).order('nombre'),
     supabase.from('liquidaciones').select('*').eq('periodo_id', periodoActivo.id),
+    supabase
+      .from('asistencias')
+      .select('*')
+      .eq('empresa_id', id)
+      .gte('fecha', `${periodoActivo.anio}-01-01`)
+      .lte('fecha', `${periodoActivo.anio}-12-31`),
   ])
 
   const emp = empresa as Empresa
@@ -93,6 +99,7 @@ export default async function RemuneracionesPage({
         anio={periodoActivo.anio}
         empleados={(empleados as Empleado[]) ?? []}
         liquidaciones={(liquidaciones as Liquidacion[]) ?? []}
+        asistencias={(asistencias as Asistencia[]) ?? []}
         mesInicial={mesInicial}
       />
     </div>

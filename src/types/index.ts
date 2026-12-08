@@ -95,7 +95,22 @@ export interface Empleado {
   afp: string | null
   salud: string | null
   fecha_ingreso: string | null
+  horas_jornada_diaria: number | null
   activo: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Asistencia {
+  id: string
+  empresa_id: string
+  empleado_id: string
+  fecha: string
+  hora_entrada: string | null
+  hora_salida: string | null
+  horas_trabajadas: number
+  horas_extra: number
+  notas: string | null
   created_at: string
   updated_at: string
 }

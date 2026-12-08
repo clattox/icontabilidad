@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { formatCLP, MESES } from '@/lib/utils'
 import { TASAS_DEFAULT, calcularLiquidacion, type DatosLiquidacion } from '@/lib/remuneraciones'
-import { Plus, Loader2, Pencil, Printer, AlertTriangle, Users } from 'lucide-react'
-import type { Empleado, Liquidacion } from '@/types'
+import { Plus, Loader2, Pencil, Printer, AlertTriangle, Users, Clock } from 'lucide-react'
+import AsistenciaManager from './AsistenciaManager'
+import type { Empleado, Liquidacion, Asistencia } from '@/types'
 
 const FORM_EMPLEADO_VACIO = {
   rut: '',
@@ -16,6 +17,7 @@ const FORM_EMPLEADO_VACIO = {
   afp: '',
   salud: '',
   fecha_ingreso: '',
+  horas_jornada_diaria: '',
 }
 
 const FORM_LIQ_VACIO: Record<string, string> = {
@@ -38,6 +40,7 @@ export default function RemuneracionesManager({
   anio,
   empleados,
   liquidaciones,
+  asistencias,
   mesInicial,
 }: {
   empresaId: string
@@ -46,6 +49,7 @@ export default function RemuneracionesManager({
   anio: number
   empleados: Empleado[]
   liquidaciones: Liquidacion[]
+  asistencias: Asistencia[]
   mesInicial: number
 }) {
   const router = useRouter()
@@ -62,6 +66,24 @@ export default function RemuneracionesManager({
   const [liqIdEditando, setLiqIdEditando] = useState<string | null>(null)
 
   const [verLiqId, setVerLiqId] = useState<string | null>(null)
+  const [empleadoAsistActivo, setEmpleadoAsistActivo] = useState<string | null>(null)
+  const [valorHoraExtra, setValorHoraExtra] = useState('')
+
+  const asistenciasPorEmpleado = useMemo(() => {
+    const mapa = new Map<string, Asistencia[]>()
+    for (const a of asistencias) {
+      const lista = mapa.get(a.empleado_id) ?? []
+      lista.push(a)
+      mapa.set(a.empleado_id, lista)
+    }
+    return mapa
+  }, [asistencias])
+
+  function horasExtraDelMes(empleadoId: string): number {
+    return (asistenciasPorEmpleado.get(empleadoId) ?? [])
+      .filter((a) => a.fecha.startsWith(`${anio}-${String(mes).padStart(2, '0')}`))
+      .reduce((acc, a) => acc + a.horas_extra, 0)
+  }
 
   const liqPorEmpleado = useMemo(() => {
     const mapa = new Map<string, Liquidacion>()
@@ -81,6 +103,7 @@ export default function RemuneracionesManager({
         afp: emp.afp ?? '',
         salud: emp.salud ?? '',
         fecha_ingreso: emp.fecha_ingreso ?? '',
+        horas_jornada_diaria: emp.horas_jornada_diaria != null ? String(emp.horas_jornada_diaria) : '',
       })
       setEditandoEmpleadoId(emp.id)
     } else {
@@ -107,6 +130,7 @@ export default function RemuneracionesManager({
       afp: formEmpleado.afp.trim() || null,
       salud: formEmpleado.salud.trim() || null,
       fecha_ingreso: formEmpleado.fecha_ingreso || null,
+      horas_jornada_diaria: formEmpleado.horas_jornada_diaria ? Number(formEmpleado.horas_jornada_diaria) : null,
     }
     const { error: err } = editandoEmpleadoId
       ? await supabase.from('empleados').update(datos).eq('id', editandoEmpleadoId)
@@ -142,7 +166,14 @@ export default function RemuneracionesManager({
       setLiqIdEditando(null)
     }
     setEmpleadoLiqActivo(emp.id)
+    setValorHoraExtra('')
     setError(null)
+  }
+
+  function aplicarHorasExtra(empleadoId: string) {
+    const horas = horasExtraDelMes(empleadoId)
+    const valor = Number(valorHoraExtra) || 0
+    setFormLiq((f) => ({ ...f, horasExtra: String(Math.round(horas * valor)) }))
   }
 
   function datosLiqDesdeForm(): DatosLiquidacion {
@@ -291,6 +322,7 @@ export default function RemuneracionesManager({
                 <tbody>
                   {empleados.map((emp) => {
                     const liq = liqPorEmpleado.get(emp.id)
+                    const horasExtraMes = horasExtraDelMes(emp.id)
                     return (
                       <tr key={emp.id} className="border-b border-gray-100 last:border-0">
                         <td className="px-5 py-2.5 text-gray-900 font-medium">{emp.nombre}</td>
@@ -302,6 +334,22 @@ export default function RemuneracionesManager({
                         </td>
                         <td className="px-5 py-2.5 text-right">
                           <div className="flex items-center justify-end gap-3">
+                            <button
+                              onClick={() =>
+                                setEmpleadoAsistActivo(empleadoAsistActivo === emp.id ? null : emp.id)
+                              }
+                              className={`relative text-gray-400 hover:text-blue-600 ${
+                                empleadoAsistActivo === emp.id ? 'text-blue-600' : ''
+                              }`}
+                              title="Registrar asistencia"
+                            >
+                              <Clock className="h-3.5 w-3.5" />
+                              {horasExtraMes > 0 && (
+                                <span className="absolute -right-1.5 -top-1.5 rounded-full bg-blue-600 px-1 text-[9px] font-medium text-white">
+                                  {horasExtraMes}h
+                                </span>
+                              )}
+                            </button>
                             <button
                               onClick={() => abrirFormEmpleado(emp)}
                               className="text-gray-400 hover:text-blue-600"
@@ -334,6 +382,22 @@ export default function RemuneracionesManager({
             </div>
           )}
         </div>
+
+        {empleadoAsistActivo &&
+          (() => {
+            const emp = empleados.find((e) => e.id === empleadoAsistActivo)
+            if (!emp) return null
+            return (
+              <AsistenciaManager
+                empresaId={empresaId}
+                empleado={emp}
+                anio={anio}
+                mes={mes}
+                asistencias={asistenciasPorEmpleado.get(emp.id) ?? []}
+                onCerrar={() => setEmpleadoAsistActivo(null)}
+              />
+            )
+          })()}
 
         {showFormEmpleado && (
           <form
@@ -407,6 +471,17 @@ export default function RemuneracionesManager({
                   className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
                 />
               </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-500">Jornada diaria (hrs)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={formEmpleado.horas_jornada_diaria}
+                  onChange={(e) => setFormEmpleado((f) => ({ ...f, horas_jornada_diaria: e.target.value }))}
+                  className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  placeholder="Ej: 8"
+                />
+              </div>
               <div className="flex items-end gap-2">
                 <button
                   type="submit"
@@ -442,6 +517,28 @@ export default function RemuneracionesManager({
                 <CampoNumero label="Bonos imponibles" value={formLiq.bonos} onChange={(v) => setFormLiq((f) => ({ ...f, bonos: v }))} />
                 <CampoNumero label="Bonos no imponibles" value={formLiq.bonosNoImponibles} onChange={(v) => setFormLiq((f) => ({ ...f, bonosNoImponibles: v }))} />
               </div>
+              {horasExtraDelMes(empleadoLiqActivo) > 0 && (
+                <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg bg-blue-50 border border-blue-100 p-3">
+                  <p className="text-xs text-blue-800 w-full">
+                    Según la asistencia registrada, este trabajador tiene{' '}
+                    <strong>{horasExtraDelMes(empleadoLiqActivo)} horas extra</strong> este mes. El Código
+                    del Trabajo exige un recargo mínimo del 50% sobre el valor de la hora ordinaria —
+                    ingresa el valor de la hora extra (ya con el recargo) para convertirlo a monto.
+                  </p>
+                  <CampoNumero
+                    label="Valor hora extra ($)"
+                    value={valorHoraExtra}
+                    onChange={setValorHoraExtra}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => aplicarHorasExtra(empleadoLiqActivo)}
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    Usar en &quot;Horas extra&quot;
+                  </button>
+                </div>
+              )}
             </div>
 
             <div>
