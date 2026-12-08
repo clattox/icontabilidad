@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Building2, FileText, BookOpen, BarChart2, Upload } from 'lucide-react'
+import { ArrowLeft, Building2, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2 } from 'lucide-react'
 import { MESES } from '@/lib/utils'
 import type { Empresa } from '@/types'
 
@@ -61,7 +61,7 @@ export default async function EmpresaPage({
       </div>
 
       {/* Accesos rápidos */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
         <Link
           href={`/dashboard/empresa/${id}/caja`}
           className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
@@ -81,6 +81,15 @@ export default async function EmpresaPage({
           <p className="text-gray-400 text-xs mt-1">Ver por cuenta</p>
         </Link>
         <Link
+          href={`/dashboard/empresa/${id}/diario`}
+          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
+            hover:shadow-sm transition-all"
+        >
+          <ScrollText className="w-6 h-6 text-indigo-500 mb-3" />
+          <h3 className="font-semibold text-gray-900 text-sm">Libro Diario</h3>
+          <p className="text-gray-400 text-xs mt-1">Orden cronológico</p>
+        </Link>
+        <Link
           href={`/dashboard/empresa/${id}/balance`}
           className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
             hover:shadow-sm transition-all"
@@ -97,6 +106,15 @@ export default async function EmpresaPage({
           <Upload className="w-6 h-6 text-amber-500 mb-3" />
           <h3 className="font-semibold text-gray-900 text-sm">Importar Excel</h3>
           <p className="text-gray-400 text-xs mt-1">Cargar planilla existente</p>
+        </Link>
+        <Link
+          href={`/dashboard/empresa/${id}/resumen`}
+          className="bg-white border border-gray-200 rounded-xl p-5 hover:border-blue-300
+            hover:shadow-sm transition-all"
+        >
+          <Table2 className="w-6 h-6 text-teal-500 mb-3" />
+          <h3 className="font-semibold text-gray-900 text-sm">Resumen Mensual</h3>
+          <p className="text-gray-400 text-xs mt-1">12 meses por cuenta</p>
         </Link>
       </div>
 
