@@ -115,22 +115,23 @@ export default function ImportarLibroCV({
   return (
     <div className="max-w-3xl">
       {error && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="mb-4 flex items-start gap-2 rounded-control border border-danger/25 bg-danger/[0.08] p-3 text-sm text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {paso === 'subir' && (
-        <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
-          <Upload className="mx-auto mb-3 h-8 w-8 text-gray-400" />
-          <p className="mb-1 font-medium text-gray-900">Sube tu planilla de Compras y Ventas</p>
-          <p className="mb-4 text-sm text-gray-500 max-w-md mx-auto">
+        <div className="rounded-card border border-dashed border-border bg-surface p-8 text-center">
+          <Upload className="mx-auto mb-3 h-8 w-8 text-muted" />
+          <p className="mb-1 font-medium text-ink">Sube tu planilla de Compras y Ventas</p>
+          <p className="mb-4 text-sm text-muted max-w-md mx-auto">
             Funciona con una planilla simple: una fila de encabezado con columnas como{' '}
             <strong>Fecha, Tipo, Tipo Documento, Folio, RUT, Razón Social, Neto, Exento, IVA, Total</strong>.
             El orden de las columnas no importa.
           </p>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover
+            focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
             <FileSpreadsheet className="h-4 w-4" />
             Elegir archivo
             <input
@@ -145,18 +146,19 @@ export default function ImportarLibroCV({
           </label>
 
           {archivo && hojas.length > 0 && (
-            <div className="mt-6 border-t pt-6 text-left space-y-4">
+            <div className="mt-6 border-t border-border pt-6 text-left space-y-4">
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
+                <label className="mb-1 block text-sm font-medium text-ink">
                   Archivo: {archivo.name}
                 </label>
-                <label className="mb-1 mt-3 block text-sm font-medium text-gray-700">
+                <label className="mb-1 mt-3 block text-sm font-medium text-ink">
                   ¿Qué hoja quieres importar?
                 </label>
                 <select
                   value={hojaSeleccionada}
                   onChange={(e) => setHojaSeleccionada(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 >
                   {hojas.map((h) => (
                     <option key={h} value={h}>
@@ -166,13 +168,14 @@ export default function ImportarLibroCV({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
+                <label className="mb-1 block text-sm font-medium text-ink">
                   Si la hoja no tiene columna &quot;Tipo&quot;, ¿son todas Compras o todas Ventas?
                 </label>
                 <select
                   value={tipoForzado}
                   onChange={(e) => setTipoForzado(e.target.value as 'auto' | 'compra' | 'venta')}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 >
                   <option value="auto">Detectar desde la columna Tipo</option>
                   <option value="compra">Todas son Compras</option>
@@ -182,7 +185,8 @@ export default function ImportarLibroCV({
               <button
                 onClick={analizar}
                 disabled={cargando}
-                className="inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 {cargando ? 'Analizando...' : 'Analizar hoja'}
                 <ArrowRight className="h-4 w-4" />
@@ -194,24 +198,24 @@ export default function ImportarLibroCV({
 
       {paso === 'revisar' && resultado && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <p className="text-sm text-gray-600">
-              Se detectaron <strong>{resultado.filas.length}</strong> filas con montos en la hoja{' '}
-              <strong>{resultado.hoja}</strong>.{' '}
+          <div className="rounded-card border border-border bg-surface p-4">
+            <p className="text-sm text-muted">
+              Se detectaron <strong className="text-ink">{resultado.filas.length}</strong> filas con montos en la hoja{' '}
+              <strong className="text-ink">{resultado.hoja}</strong>.{' '}
               {resultado.filas.some((f) => !f.valido) && (
-                <span className="text-amber-700">
+                <span className="text-warning">
                   {resultado.filas.filter((f) => !f.valido).length} se omitirán por faltarles la fecha o el tipo (compra/venta).
                 </span>
               )}
             </p>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <h3 className="mb-3 text-sm font-semibold text-gray-900">Vista previa</h3>
+          <div className="rounded-card border border-border bg-surface p-4">
+            <h3 className="mb-3 text-sm font-semibold text-ink">Vista previa</h3>
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-white">
-                  <tr className="text-left text-gray-500">
+                <thead className="sticky top-0 bg-surface">
+                  <tr className="text-left text-muted">
                     <th className="pb-2 pr-3">Fila</th>
                     <th className="pb-2 pr-3">Fecha</th>
                     <th className="pb-2 pr-3">Tipo</th>
@@ -225,15 +229,15 @@ export default function ImportarLibroCV({
                   {resultado.filas.map((f) => (
                     <tr
                       key={f.filaExcel}
-                      className={`border-t border-gray-100 ${!f.valido ? 'bg-amber-50 text-amber-700' : 'text-gray-900'}`}
+                      className={`border-t border-border ${!f.valido ? 'bg-warning/[0.08] text-warning' : 'text-ink'}`}
                     >
-                      <td className="py-1.5 pr-3 text-gray-400">{f.filaExcel}</td>
+                      <td className="py-1.5 pr-3 text-muted">{f.filaExcel}</td>
                       <td className="py-1.5 pr-3">{f.fecha ?? `⚠️ ${f.motivo}`}</td>
                       <td className="py-1.5 pr-3 capitalize">{f.tipo ?? '—'}</td>
                       <td className="py-1.5 pr-3">{TIPOS_DOC.find((t) => t.value === f.tipoDoc)?.label}</td>
                       <td className="py-1.5 pr-3">{f.rut ?? '—'}</td>
                       <td className="py-1.5 pr-3">{f.razonSocial ?? '—'}</td>
-                      <td className="py-1.5 text-right">{formatCLP(f.total)}</td>
+                      <td className="py-1.5 text-right tabular-nums">{formatCLP(f.total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -244,14 +248,16 @@ export default function ImportarLibroCV({
           <div className="flex gap-3">
             <button
               onClick={() => setPaso('subir')}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="rounded-control border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-background
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
               Volver
             </button>
             <button
               onClick={confirmarImportacion}
               disabled={cargando || resultado.filas.every((f) => !f.valido)}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
               {cargando ? 'Importando...' : `Importar ${resultado.filas.filter((f) => f.valido).length} documentos`}
               <CheckCircle2 className="h-4 w-4" />
@@ -261,15 +267,15 @@ export default function ImportarLibroCV({
       )}
 
       {paso === 'importando' && (
-        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+        <div className="rounded-card border border-border bg-surface p-8 text-center text-muted">
           Importando documentos...
         </div>
       )}
 
       {paso === 'listo' && resumen && (
-        <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-center">
-          <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-green-600" />
-          <p className="font-medium text-green-900">
+        <div className="rounded-card border border-success/25 bg-success/[0.08] p-6 text-center">
+          <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-success" />
+          <p className="font-medium text-ink">
             Se importaron {resumen.importados} documentos
             {resumen.omitidos > 0 && ` (${resumen.omitidos} omitidos)`}.
           </p>
@@ -280,7 +286,8 @@ export default function ImportarLibroCV({
               setResultado(null)
               setResumen(null)
             }}
-            className="mt-4 text-sm font-medium text-blue-600 hover:underline"
+            className="mt-4 text-sm font-medium text-brand hover:underline
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             Importar otro archivo
           </button>

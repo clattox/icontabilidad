@@ -259,21 +259,22 @@ export default function ImportarExcel({
   return (
     <div className="max-w-3xl">
       {error && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="mb-4 flex items-start gap-2 rounded-control border border-danger/25 bg-danger/[0.08] p-3 text-sm text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {paso === 'subir' && (
-        <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
-          <Upload className="mx-auto mb-3 h-8 w-8 text-gray-400" />
-          <p className="mb-1 font-medium text-gray-900">Sube tu archivo Excel</p>
-          <p className="mb-4 text-sm text-gray-500">
+        <div className="rounded-card border border-dashed border-border bg-surface p-8 text-center">
+          <Upload className="mx-auto mb-3 h-8 w-8 text-muted" />
+          <p className="mb-1 font-medium text-ink">Sube tu archivo Excel</p>
+          <p className="mb-4 text-sm text-muted">
             Soporta .xlsx y .xlsm — funciona con el formato de Caja Americano
             (columnas DEBE/HABER por categoría).
           </p>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover
+            focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
             <FileSpreadsheet className="h-4 w-4" />
             Elegir archivo
             <input
@@ -288,17 +289,18 @@ export default function ImportarExcel({
           </label>
 
           {archivo && hojas.length > 0 && (
-            <div className="mt-6 border-t pt-6 text-left">
-              <label className="mb-1 block text-sm font-medium text-gray-700">
+            <div className="mt-6 border-t border-border pt-6 text-left">
+              <label className="mb-1 block text-sm font-medium text-ink">
                 Archivo: {archivo.name}
               </label>
-              <label className="mb-1 mt-3 block text-sm font-medium text-gray-700">
+              <label className="mb-1 mt-3 block text-sm font-medium text-muted">
                 ¿Qué hoja quieres importar?
               </label>
               <select
                 value={hojaSeleccionada}
                 onChange={(e) => setHojaSeleccionada(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 {hojas.map((h) => (
                   <option key={h} value={h}>
@@ -309,7 +311,8 @@ export default function ImportarExcel({
               <button
                 onClick={analizarHoja}
                 disabled={cargando}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+                className="mt-4 inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 {cargando ? 'Analizando...' : 'Analizar hoja'}
                 <ArrowRight className="h-4 w-4" />
@@ -321,27 +324,27 @@ export default function ImportarExcel({
 
       {paso === 'mapear' && resultado && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <p className="text-sm text-gray-600">
-              Se detectaron <strong>{resultado.categorias.length}</strong> categorías
-              con movimientos y <strong>{resultado.filas.length}</strong> filas de
-              datos en la hoja <strong>{resultado.hoja}</strong>.
+          <div className="rounded-card border border-border bg-surface p-4">
+            <p className="text-sm text-muted">
+              Se detectaron <strong className="text-ink">{resultado.categorias.length}</strong> categorías
+              con movimientos y <strong className="text-ink">{resultado.filas.length}</strong> filas de
+              datos en la hoja <strong className="text-ink">{resultado.hoja}</strong>.
             </p>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <h3 className="mb-3 text-sm font-semibold text-gray-900">
+          <div className="rounded-card border border-border bg-surface p-4">
+            <h3 className="mb-3 text-sm font-semibold text-ink">
               Mapea cada categoría a una cuenta
             </h3>
             <div className="space-y-2">
               {resultado.categorias.map((cat) => (
                 <div
                   key={cat.nombre}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-control border border-border px-3 py-2"
                 >
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{cat.nombre}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm font-medium text-ink">{cat.nombre}</p>
+                    <p className="text-xs text-muted">
                       {cat.filasConMonto} fila{cat.filasConMonto !== 1 ? 's' : ''} con monto
                     </p>
                   </div>
@@ -351,7 +354,8 @@ export default function ImportarExcel({
                       onChange={(e) =>
                         setMapeo((prev) => ({ ...prev, [cat.nombre]: e.target.value }))
                       }
-                      className="w-64 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                      className="w-64 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                        focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                     >
                       <option value="">➕ Crear cuenta nueva &quot;{cat.nombre}&quot;</option>
                       {cuentasExistentes.map((c) => (
@@ -369,7 +373,8 @@ export default function ImportarExcel({
                             [cat.nombre]: e.target.value as PlanCuenta['tipo'],
                           }))
                         }
-                        className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                        className="w-28 rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm
+                          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                         title="Tipo de la cuenta nueva"
                       >
                         <option value="activo">Activo</option>
@@ -384,14 +389,14 @@ export default function ImportarExcel({
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <h3 className="mb-3 text-sm font-semibold text-gray-900">
+          <div className="rounded-card border border-border bg-surface p-4">
+            <h3 className="mb-3 text-sm font-semibold text-ink">
               Vista previa (primeras 5 filas)
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-gray-500">
+                  <tr className="text-left text-muted">
                     <th className="pb-2 pr-3">Fila</th>
                     <th className="pb-2 pr-3">Fecha</th>
                     <th className="pb-2 pr-3">Detalle</th>
@@ -403,15 +408,17 @@ export default function ImportarExcel({
                 <tbody>
                   {resultado.filas.slice(0, 5).flatMap((f) =>
                     Object.entries(f.montos).map(([cat, m], j) => (
-                      <tr key={`${f.filaExcel}-${j}`} className="border-t border-gray-100">
-                        <td className="py-1.5 pr-3 text-gray-400">{f.filaExcel}</td>
-                        <td className="py-1.5 pr-3 text-gray-900">{f.fecha ?? '⚠️ sin fecha'}</td>
-                        <td className="py-1.5 pr-3 text-gray-900">{f.detalle}</td>
-                        <td className="py-1.5 pr-3 text-gray-900">{cat}</td>
-                        <td className="py-1.5 pr-3 text-right text-gray-900">
+                      <tr key={`${f.filaExcel}-${j}`} className="border-t border-border">
+                        <td className="py-1.5 pr-3 text-muted">{f.filaExcel}</td>
+                        <td className={`py-1.5 pr-3 ${f.fecha ? 'text-ink' : 'text-warning'}`}>
+                          {f.fecha ?? '⚠️ sin fecha'}
+                        </td>
+                        <td className="py-1.5 pr-3 text-ink">{f.detalle}</td>
+                        <td className="py-1.5 pr-3 text-ink">{cat}</td>
+                        <td className="py-1.5 pr-3 text-right text-ink tabular-nums">
                           {m.debe ? formatCLP(m.debe) : ''}
                         </td>
-                        <td className="py-1.5 text-right text-gray-900">
+                        <td className="py-1.5 text-right text-ink tabular-nums">
                           {m.haber ? formatCLP(m.haber) : ''}
                         </td>
                       </tr>
@@ -421,7 +428,7 @@ export default function ImportarExcel({
               </table>
             </div>
             {resultado.filas.some((f) => !f.fecha) && (
-              <p className="mt-3 text-xs text-amber-600">
+              <p className="mt-3 text-xs text-warning">
                 ⚠️ Algunas filas no tienen una fecha reconocible y se omitirán al
                 importar.
               </p>
@@ -429,7 +436,7 @@ export default function ImportarExcel({
           </div>
 
           {advertenciaDuplicados && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <div className="rounded-control border border-warning/25 bg-warning/[0.08] p-4 text-sm text-warning">
               <p className="font-medium">
                 {advertenciaDuplicados.coincidencias} de {advertenciaDuplicados.total} movimientos
                 que vas a importar ya existen en este período (misma fecha, detalle y monto).
@@ -441,13 +448,15 @@ export default function ImportarExcel({
               <div className="mt-3 flex gap-3">
                 <button
                   onClick={() => setAdvertenciaDuplicados(null)}
-                  className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100"
+                  className="rounded-control border border-warning/40 bg-surface px-3 py-1.5 text-sm font-medium text-warning hover:bg-warning/[0.12]
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 >
                   Revisar de nuevo
                 </button>
                 <button
                   onClick={confirmarImportacion}
-                  className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+                  className="rounded-control bg-warning px-3 py-1.5 text-sm font-medium text-white hover:opacity-90
+                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 >
                   Importar de todas formas
                 </button>
@@ -461,14 +470,16 @@ export default function ImportarExcel({
                 setPaso('subir')
                 setAdvertenciaDuplicados(null)
               }}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="rounded-control border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-background
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
               Volver
             </button>
             <button
               onClick={onClickConfirmar}
               disabled={cargando || !!advertenciaDuplicados}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
               {cargando ? 'Revisando...' : 'Confirmar e importar'}
               <CheckCircle2 className="h-4 w-4" />
@@ -478,15 +489,15 @@ export default function ImportarExcel({
       )}
 
       {paso === 'confirmando' && (
-        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+        <div className="rounded-card border border-border bg-surface p-8 text-center text-muted">
           Importando movimientos...
         </div>
       )}
 
       {paso === 'listo' && resumenImport && (
-        <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-center">
-          <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-green-600" />
-          <p className="font-medium text-green-900">
+        <div className="rounded-card border border-success/25 bg-success/[0.08] p-6 text-center">
+          <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-success" />
+          <p className="font-medium text-ink">
             Se importaron {resumenImport.movimientos} movimientos
             {resumenImport.cuentasCreadas > 0 &&
               ` y se crearon ${resumenImport.cuentasCreadas} cuentas nuevas`}
@@ -499,7 +510,8 @@ export default function ImportarExcel({
               setResultado(null)
               setResumenImport(null)
             }}
-            className="mt-4 text-sm font-medium text-blue-600 hover:underline"
+            className="mt-4 text-sm font-medium text-brand hover:underline
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             Importar otro archivo
           </button>
