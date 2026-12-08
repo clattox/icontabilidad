@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Loader2 } from 'lucide-react'
+import { Plus, Loader2, Pencil } from 'lucide-react'
 import { formatCLP, MESES } from '@/lib/utils'
 import { TASA_IVA, TIPOS_DOC, sumarTotales } from '@/lib/iva'
 import ExportButtons from '@/components/ExportButtons'
@@ -42,6 +42,7 @@ export default function LibroComprasVentas({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState(FORM_VACIO)
+  const [editandoId, setEditandoId] = useState<string | null>(null)
 
   const delMes = useMemo(() => documentos.filter((d) => d.mes === mes), [documentos, mes])
   const compras = useMemo(
@@ -57,7 +58,33 @@ export default function LibroComprasVentas({
 
   function abrirForm(tipo: 'compra' | 'venta') {
     setForm({ ...FORM_VACIO, tipo, fecha: `${anio}-${String(mes).padStart(2, '0')}-01` })
+    setEditandoId(null)
     setShowForm(tipo)
+    setError(null)
+  }
+
+  function editarDoc(doc: DocumentoCV) {
+    setForm({
+      tipo: doc.tipo,
+      tipo_doc: doc.tipo_doc,
+      fecha: doc.fecha,
+      folio: doc.folio ?? '',
+      rut_contraparte: doc.rut_contraparte ?? '',
+      razon_social_contraparte: doc.razon_social_contraparte ?? '',
+      neto: String(doc.neto || ''),
+      exento: String(doc.exento || ''),
+      iva: String(doc.iva || ''),
+      total: String(doc.total || ''),
+    })
+    setEditandoId(doc.id)
+    setShowForm(doc.tipo)
+    setError(null)
+  }
+
+  function cerrarForm() {
+    setShowForm(null)
+    setEditandoId(null)
+    setForm(FORM_VACIO)
     setError(null)
   }
 
@@ -80,7 +107,7 @@ export default function LibroComprasVentas({
     setForm((f) => ({ ...f, tipo_doc: tipoDoc }))
   }
 
-  async function crear(e: React.FormEvent) {
+  async function guardar(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     if (!form.fecha) {
@@ -93,10 +120,7 @@ export default function LibroComprasVentas({
     const total = form.total ? Number(form.total) : neto + exento + iva
     const fechaMes = Number(form.fecha.split('-')[1])
 
-    setLoading(true)
-    const { error: err } = await supabase.from('documentos_cv').insert({
-      empresa_id: empresaId,
-      periodo_id: periodoId,
+    const datos = {
       tipo: form.tipo,
       tipo_doc: form.tipo_doc,
       fecha: form.fecha,
@@ -108,15 +132,19 @@ export default function LibroComprasVentas({
       exento,
       iva,
       total,
-    })
+    }
+
+    setLoading(true)
+    const { error: err } = editandoId
+      ? await supabase.from('documentos_cv').update(datos).eq('id', editandoId)
+      : await supabase.from('documentos_cv').insert({ ...datos, empresa_id: empresaId, periodo_id: periodoId })
     setLoading(false)
     if (err) {
       setError(err.message)
       return
     }
     setMes(fechaMes)
-    setShowForm(null)
-    setForm(FORM_VACIO)
+    cerrarForm()
     router.refresh()
   }
 
@@ -183,6 +211,8 @@ export default function LibroComprasVentas({
         docs={ventas}
         totales={totalesVentas}
         onAgregar={() => abrirForm('venta')}
+        onEditar={editarDoc}
+        editandoId={editandoId}
       />
 
       {showForm === 'venta' && (
@@ -190,11 +220,12 @@ export default function LibroComprasVentas({
           form={form}
           loading={loading}
           error={error}
+          editando={!!editandoId}
           onCambiaNeto={onCambiaNeto}
           onCambiaTipoDoc={onCambiaTipoDoc}
           setForm={setForm}
-          onSubmit={crear}
-          onCancelar={() => setShowForm(null)}
+          onSubmit={guardar}
+          onCancelar={cerrarForm}
         />
       )}
 
@@ -205,6 +236,8 @@ export default function LibroComprasVentas({
         docs={compras}
         totales={totalesCompras}
         onAgregar={() => abrirForm('compra')}
+        onEditar={editarDoc}
+        editandoId={editandoId}
       />
 
       {showForm === 'compra' && (
@@ -212,11 +245,12 @@ export default function LibroComprasVentas({
           form={form}
           loading={loading}
           error={error}
+          editando={!!editandoId}
           onCambiaNeto={onCambiaNeto}
           onCambiaTipoDoc={onCambiaTipoDoc}
           setForm={setForm}
-          onSubmit={crear}
-          onCancelar={() => setShowForm(null)}
+          onSubmit={guardar}
+          onCancelar={cerrarForm}
         />
       )}
     </div>
@@ -229,12 +263,16 @@ function Seccion({
   docs,
   totales,
   onAgregar,
+  onEditar,
+  editandoId,
 }: {
   titulo: string
   color: 'green' | 'amber'
   docs: DocumentoCV[]
   totales: ReturnType<typeof sumarTotales>
   onAgregar: () => void
+  onEditar: (doc: DocumentoCV) => void
+  editandoId: string | null
 }) {
   const bg = color === 'green' ? 'bg-green-50/50' : 'bg-amber-50/50'
   return (
@@ -263,14 +301,20 @@ function Seccion({
                 <th className="px-3 py-2 font-medium text-right">Neto</th>
                 <th className="px-3 py-2 font-medium text-right">Exento</th>
                 <th className="px-3 py-2 font-medium text-right">IVA</th>
-                <th className="px-5 py-2 font-medium text-right">Total</th>
+                <th className="px-3 py-2 font-medium text-right">Total</th>
+                <th className="px-5 py-2 font-medium text-right print:hidden"></th>
               </tr>
             </thead>
             <tbody>
               {docs.map((d) => {
                 const esCredito = d.tipo_doc === 'nota_credito'
                 return (
-                  <tr key={d.id} className="border-b border-gray-100 last:border-0">
+                  <tr
+                    key={d.id}
+                    className={`border-b border-gray-100 last:border-0 ${
+                      editandoId === d.id ? 'bg-blue-50/50' : ''
+                    }`}
+                  >
                     <td className="px-5 py-2.5 text-gray-700 whitespace-nowrap">{d.fecha}</td>
                     <td className="px-3 py-2.5 text-gray-700">
                       {TIPOS_DOC.find((t) => t.value === d.tipo_doc)?.label}
@@ -294,9 +338,19 @@ function Seccion({
                       {esCredito && '-'}
                       {formatCLP(d.iva)}
                     </td>
-                    <td className={`px-5 py-2.5 text-right font-medium ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
+                    <td className={`px-3 py-2.5 text-right font-medium ${esCredito ? 'text-red-500' : 'text-gray-900'}`}>
                       {esCredito && '-'}
                       {formatCLP(d.total)}
+                    </td>
+                    <td className="px-5 py-2.5 text-right print:hidden">
+                      <button
+                        onClick={() => onEditar(d)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-blue-600"
+                        title="Editar documento"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Editar
+                      </button>
                     </td>
                   </tr>
                 )
@@ -308,7 +362,8 @@ function Seccion({
                 <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.neto)}</td>
                 <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.exento)}</td>
                 <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.iva)}</td>
-                <td className="px-5 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.total)}</td>
+                <td className="px-3 py-2.5 text-right font-semibold text-gray-900">{formatCLP(totales.total)}</td>
+                <td className="print:hidden"></td>
               </tr>
             </tbody>
           </table>
@@ -322,6 +377,7 @@ function FormDocumento({
   form,
   loading,
   error,
+  editando,
   onCambiaNeto,
   onCambiaTipoDoc,
   setForm,
@@ -331,6 +387,7 @@ function FormDocumento({
   form: typeof FORM_VACIO
   loading: boolean
   error: string | null
+  editando: boolean
   onCambiaNeto: (v: string) => void
   onCambiaTipoDoc: (t: TipoDocumentoCV) => void
   setForm: React.Dispatch<React.SetStateAction<typeof FORM_VACIO>>
@@ -435,7 +492,7 @@ function FormDocumento({
           disabled={loading}
           className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Guardar'}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editando ? 'Guardar cambios' : 'Guardar'}
         </button>
         <button
           type="button"
