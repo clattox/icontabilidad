@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Plus, Loader2, Pencil, Search, X } from 'lucide-react'
 import { formatCLP, MESES, mensajeErrorGuardado } from '@/lib/utils'
 import { TASA_IVA, TIPOS_DOC, FORMAS_PAGO, sumarTotales } from '@/lib/iva'
+import { contabilizarDocumentos, contabilizarPendientes } from '@/lib/contabilizar'
 import ExportButtons from '@/components/ExportButtons'
 import type { DocumentoCV, FormaPago, PlanCuenta, TipoDocumentoCV } from '@/types'
 
@@ -53,6 +54,27 @@ export default function LibroComprasVentas({
   const [form, setForm] = useState(FORM_VACIO)
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [contabilizando, setContabilizando] = useState(false)
+  const [avisoConta, setAvisoConta] = useState<string | null>(null)
+  const sinCuenta = documentos.filter((d) => !d.cuenta_id || !d.forma_pago).length
+
+  async function contabilizar() {
+    setContabilizando(true)
+    setAvisoConta(null)
+    try {
+      const n = await contabilizarPendientes(supabase, periodoId, documentos)
+      setAvisoConta(
+        n === 0
+          ? 'No hay documentos pendientes de contabilizar.'
+          : `Se contabilizaron ${n} documento${n === 1 ? '' : 's'}.`
+      )
+      router.refresh()
+    } catch (e) {
+      setAvisoConta(mensajeErrorGuardado(e as { code?: string }, 'No se pudo contabilizar. Inténtalo de nuevo.'))
+    } finally {
+      setContabilizando(false)
+    }
+  }
 
   const delMes = useMemo(() => documentos.filter((d) => d.mes === mes), [documentos, mes])
 
@@ -166,14 +188,32 @@ export default function LibroComprasVentas({
     }
 
     setLoading(true)
-    const { error: err } = editandoId
-      ? await supabase.from('documentos_cv').update(datos).eq('id', editandoId)
-      : await supabase.from('documentos_cv').insert({ ...datos, empresa_id: empresaId, periodo_id: periodoId })
-    setLoading(false)
+    const { data: guardado, error: err } = editandoId
+      ? await supabase.from('documentos_cv').update(datos).eq('id', editandoId).select('*').single()
+      : await supabase
+          .from('documentos_cv')
+          .insert({ ...datos, empresa_id: empresaId, periodo_id: periodoId })
+          .select('*')
+          .single()
     if (err) {
+      setLoading(false)
       setError(mensajeErrorGuardado(err, err.message))
       return
     }
+    try {
+      await contabilizarDocumentos(supabase, [guardado as DocumentoCV])
+    } catch (e) {
+      setLoading(false)
+      setError(
+        mensajeErrorGuardado(
+          e as { code?: string },
+          'El documento se guardó, pero no se pudo generar su asiento contable. Usa "Contabilizar documentos" para reintentar.'
+        )
+      )
+      router.refresh()
+      return
+    }
+    setLoading(false)
     setMes(fechaMes)
     cerrarForm()
     router.refresh()
@@ -219,6 +259,25 @@ export default function LibroComprasVentas({
             </button>
           )
         })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 print:hidden text-sm">
+        <button
+          onClick={contabilizar}
+          disabled={contabilizando}
+          className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink
+            hover:bg-background transition-colors disabled:opacity-60
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+        >
+          {contabilizando && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
+          Contabilizar documentos
+        </button>
+        <span className="text-xs text-muted">
+          {avisoConta ??
+            (sinCuenta > 0
+              ? `${sinCuenta} documento${sinCuenta === 1 ? '' : 's'} sin cuenta o forma de pago: edítalos para que pasen a Caja, Diario y Balance.`
+              : 'Los documentos pasan solos a Caja, Diario, Mayor y Balance.')}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

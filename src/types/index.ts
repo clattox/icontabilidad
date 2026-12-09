@@ -58,6 +58,7 @@ export interface Movimiento {
   debe: number
   haber: number
   asiento_id: string | null
+  documento_cv_id: string | null
   created_at: string
   updated_at: string
 }

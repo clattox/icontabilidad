@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { contabilizarDocumentos } from '@/lib/contabilizar'
 import { createClient } from '@/lib/supabase/client'
 import { formatCLP, mensajeErrorGuardado } from '@/lib/utils'
 import {
@@ -12,7 +13,7 @@ import {
   type ResultadoParseoCV,
 } from '@/lib/excelImportCV'
 import { TIPOS_DOC, FORMAS_PAGO } from '@/lib/iva'
-import type { FormaPago, PlanCuenta } from '@/types'
+import type { DocumentoCV, FormaPago, PlanCuenta } from '@/types'
 import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
 
 type Paso = 'subir' | 'revisar' | 'importando' | 'listo'
@@ -152,8 +153,9 @@ export default function ImportarLibroCV({
 
       for (let i = 0; i < aInsertar.length; i += 500) {
         const lote = aInsertar.slice(i, i + 500)
-        const { error: err } = await supabase.from('documentos_cv').insert(lote)
+        const { data: creados, error: err } = await supabase.from('documentos_cv').insert(lote).select('*')
         if (err) throw err
+        await contabilizarDocumentos(supabase, creados as DocumentoCV[])
       }
 
       setResumen({

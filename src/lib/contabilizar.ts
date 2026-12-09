@@ -1,0 +1,160 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { TIPOS_DOC } from '@/lib/iva'
+import type { DocumentoCV, FormaPago, PlanCuenta } from '@/types'
+
+/** Cuentas de balance que usa el asiento automático. Se reutilizan si ya existen (por nombre) o se crean. */
+const CUENTAS_AUTO = {
+  caja: { nombres: ['caja'], codigo: '110', nombre: 'Caja', tipo: 'activo' },
+  banco: { nombres: ['banco', 'banco cuenta corriente'], codigo: '111', nombre: 'Banco', tipo: 'activo' },
+  clientes: { nombres: ['clientes', 'deudores por venta'], codigo: '112', nombre: 'Clientes', tipo: 'activo' },
+  ivaCF: { nombres: ['iva credito fiscal', 'iva cf'], codigo: '113', nombre: 'IVA Crédito Fiscal', tipo: 'activo' },
+  proveedores: { nombres: ['proveedores'], codigo: '301', nombre: 'Proveedores', tipo: 'pasivo' },
+  ivaDF: { nombres: ['iva debito fiscal', 'iva df'], codigo: '302', nombre: 'IVA Débito Fiscal', tipo: 'pasivo' },
+} as const
+
+type ClaveCuenta = keyof typeof CUENTAS_AUTO
+
+const norm = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+/** Devuelve los ids de las cuentas automáticas, creando las que falten en el plan de la empresa. */
+async function asegurarCuentas(
+  supabase: SupabaseClient,
+  empresaId: string
+): Promise<Record<ClaveCuenta, string>> {
+  const { data, error } = await supabase.from('plan_cuentas').select('*').eq('empresa_id', empresaId)
+  if (error) throw error
+  const existentes = (data as PlanCuenta[]) ?? []
+  const codigosUsados = new Set(existentes.map((c) => c.codigo))
+  const ids = {} as Record<ClaveCuenta, string>
+
+  for (const clave of Object.keys(CUENTAS_AUTO) as ClaveCuenta[]) {
+    const spec = CUENTAS_AUTO[clave]
+    const encontrada = existentes.find(
+      (c) => c.tipo === spec.tipo && (spec.nombres as readonly string[]).includes(norm(c.nombre))
+    )
+    if (encontrada) {
+      ids[clave] = encontrada.id
+      continue
+    }
+    let codigo: string = spec.codigo
+    while (codigosUsados.has(codigo)) codigo = String(Number(codigo) + 10)
+    const { data: nueva, error: err } = await supabase
+      .from('plan_cuentas')
+      .insert({ empresa_id: empresaId, codigo, nombre: spec.nombre, tipo: spec.tipo })
+      .select('id')
+      .single()
+    if (err) throw err
+    codigosUsados.add(codigo)
+    ids[clave] = (nueva as { id: string }).id
+  }
+  return ids
+}
+
+function contrapartida(tipo: 'compra' | 'venta', pago: FormaPago, c: Record<ClaveCuenta, string>): string {
+  if (pago === 'efectivo') return c.caja
+  if (pago === 'transferencia' || pago === 'tarjeta') return c.banco
+  return tipo === 'compra' ? c.proveedores : c.clientes
+}
+
+type Fila = {
+  periodo_id: string
+  empresa_id: string
+  fecha: string
+  mes: number
+  n_comprobante: string | null
+  detalle: string
+  cuenta_id: string
+  debe: number
+  haber: number
+  asiento_id: string
+  documento_cv_id: string
+}
+
+/** Construye las filas del asiento de un documento (doble entrada, siempre cuadrado). */
+function asientoDeDocumento(doc: DocumentoCV, c: Record<ClaveCuenta, string>): Fila[] {
+  if (!doc.cuenta_id || !doc.forma_pago || !doc.total) return []
+  const esCompra = doc.tipo === 'compra'
+  // Una nota de crédito invierte el asiento del documento original.
+  const invierte = doc.tipo_doc === 'nota_credito'
+  const total = Math.abs(doc.total)
+  const iva = Math.min(Math.abs(doc.iva || 0), total)
+  const base = total - iva // neto + exento: el resto siempre cuadra con el total
+
+  const etiqueta = TIPOS_DOC.find((t) => t.value === doc.tipo_doc)?.label ?? doc.tipo_doc
+  const detalle = `${etiqueta}${doc.folio ? ` ${doc.folio}` : ''}${
+    doc.razon_social_contraparte ? ` — ${doc.razon_social_contraparte}` : ''
+  }`
+  const asientoId = crypto.randomUUID()
+  const comun = {
+    periodo_id: doc.periodo_id,
+    empresa_id: doc.empresa_id,
+    fecha: doc.fecha,
+    mes: doc.mes,
+    n_comprobante: doc.folio,
+    detalle,
+    asiento_id: asientoId,
+    documento_cv_id: doc.id,
+  }
+
+  // En una compra la cuenta elegida y el IVA van al Debe y la contrapartida al Haber; en una venta, al revés.
+  const lineasDebe = esCompra !== invierte
+  const mk = (cuenta_id: string, monto: number, alDebe: boolean): Fila => ({
+    ...comun,
+    cuenta_id,
+    debe: alDebe ? monto : 0,
+    haber: alDebe ? 0 : monto,
+  })
+
+  const filas: Fila[] = []
+  if (base > 0) filas.push(mk(doc.cuenta_id, base, lineasDebe))
+  if (iva > 0) filas.push(mk(esCompra ? c.ivaCF : c.ivaDF, iva, lineasDebe))
+  filas.push(mk(contrapartida(doc.tipo, doc.forma_pago, c), total, !lineasDebe))
+  return filas
+}
+
+/**
+ * Genera (o regenera) los asientos de los documentos dados.
+ * Borra primero cualquier asiento previo de esos documentos, así se puede llamar tras editar.
+ */
+export async function contabilizarDocumentos(supabase: SupabaseClient, docs: DocumentoCV[]): Promise<number> {
+  const listos = docs.filter((d) => d.cuenta_id && d.forma_pago && d.total)
+  if (listos.length === 0) return 0
+  const empresaId = listos[0].empresa_id
+  const cuentas = await asegurarCuentas(supabase, empresaId)
+
+  const ids = listos.map((d) => d.id)
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error } = await supabase
+      .from('movimientos')
+      .delete()
+      .in('documento_cv_id', ids.slice(i, i + 200))
+    if (error) throw error
+  }
+
+  const filas = listos.flatMap((d) => asientoDeDocumento(d, cuentas))
+  for (let i = 0; i < filas.length; i += 500) {
+    const { error } = await supabase.from('movimientos').insert(filas.slice(i, i + 500))
+    if (error) throw error
+  }
+  return listos.length
+}
+
+/** Contabiliza los documentos del período que tienen cuenta y forma de pago pero aún no tienen asiento. */
+export async function contabilizarPendientes(
+  supabase: SupabaseClient,
+  periodoId: string,
+  docs: DocumentoCV[]
+): Promise<number> {
+  const { data, error } = await supabase
+    .from('movimientos')
+    .select('documento_cv_id')
+    .eq('periodo_id', periodoId)
+    .not('documento_cv_id', 'is', null)
+  if (error) throw error
+  const con = new Set((data as { documento_cv_id: string }[]).map((m) => m.documento_cv_id))
+  return contabilizarDocumentos(
+    supabase,
+    docs.filter((d) => !con.has(d.id))
+  )
+}
