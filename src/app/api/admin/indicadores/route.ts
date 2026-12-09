@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { requireSuperusuarioApi } from '@/lib/admin-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { obtenerIndicadores } from '@/lib/indicadores'
+import { obtenerIndicadores, CODIGOS } from '@/lib/indicadores'
 
 /**
  * accion 'refrescar': vuelve a consultar mindicador.cl ahora mismo.
- * accion 'manual': guarda un valor de UF/UTM escrito a mano (no lo pisa la sincronización).
+ * accion 'manual': guarda un valor de UF/UTM/dólar/euro escrito a mano (no lo pisa la sincronización).
  */
 export async function POST(request: Request) {
   const auth = await requireSuperusuarioApi()
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
   if (body.accion === 'manual') {
     const { codigo, fecha, valor } = body
-    if (codigo !== 'uf' && codigo !== 'utm') {
+    if (!(CODIGOS as readonly string[]).includes(codigo)) {
       return NextResponse.json({ error: 'Indicador inválido' }, { status: 400 })
     }
     if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha))) {
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const { error } = await admin
       .from('indicadores')
       .upsert(
-        { codigo, fecha, valor: n, manual: true, updated_at: new Date().toISOString() },
+        { codigo, fecha, valor: n, manual: true, fuente: 'Manual', updated_at: new Date().toISOString() },
         { onConflict: 'codigo,fecha' }
       )
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

@@ -1,21 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { cargarParametros } from '@/lib/parametros'
 import { obtenerIndicadores } from '@/lib/indicadores'
-import { formatCLP } from '@/lib/utils'
+import BarraIndicadores from '@/components/indicadores/BarraIndicadores'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import RemuneracionesManager from '@/components/remuneraciones/RemuneracionesManager'
 import type { Empresa, Periodo, Empleado, Liquidacion, Asistencia } from '@/types'
-
-function formatUF(n: number): string {
-  return `$${new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`
-}
-
-function fechaCorta(iso: string): string {
-  const [y, m, d] = iso.split('-')
-  return `${d}-${m}-${y}`
-}
 
 export default async function RemuneracionesPage({
   params,
@@ -107,18 +98,7 @@ export default async function RemuneracionesPage({
         )}
       </div>
 
-      {(indicadores.uf || indicadores.utm) && (
-        <p className="text-sm text-muted mb-4 print:hidden">
-          {indicadores.uf && (
-            <>UF {formatUF(indicadores.uf.valor)} ({fechaCorta(indicadores.uf.fecha)})</>
-          )}
-          {indicadores.uf && indicadores.utm && ' · '}
-          {indicadores.utm && (
-            <>UTM {formatCLP(indicadores.utm.valor)} ({fechaCorta(indicadores.utm.fecha)})</>
-          )}
-          {indicadores.error && ' — valores guardados, no se pudo actualizar'}
-        </p>
-      )}
+      <BarraIndicadores indicadores={indicadores} />
 
       <RemuneracionesManager
         empresaId={id}

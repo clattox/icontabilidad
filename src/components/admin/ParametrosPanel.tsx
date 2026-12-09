@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { DEFINICIONES, type FilaParametro } from '@/lib/parametros'
-import type { ValorIndicador } from '@/lib/indicadores'
+import type { Indicadores } from '@/lib/indicadores'
 
 export interface FilaLog {
   id: string
@@ -21,6 +21,7 @@ interface FilaIndicador {
   fecha: string
   valor: number | string
   manual: boolean
+  fuente: string | null
 }
 
 const CLASE_INPUT = `w-full border border-border rounded-control px-3 py-2 bg-surface text-ink text-sm
@@ -44,15 +45,13 @@ function fmtNum(n: number | string, decimales = 2): string {
 export default function ParametrosPanel({
   filas,
   log,
-  uf,
-  utm,
+  indicadores,
   errorIndicadores,
   historialIndicadores,
 }: {
   filas: FilaParametro[]
   log: FilaLog[]
-  uf: ValorIndicador | null
-  utm: ValorIndicador | null
+  indicadores: Indicadores
   errorIndicadores: string | null
   historialIndicadores: FilaIndicador[]
 }) {
@@ -63,7 +62,7 @@ export default function ParametrosPanel({
   const [motivo, setMotivo] = useState('')
   const [cargando, setCargando] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
-  const [manual, setManual] = useState<{ codigo: 'uf' | 'utm'; fecha: string; valor: string } | null>(null)
+  const [manual, setManual] = useState<{ codigo: 'uf' | 'utm' | 'dolar' | 'euro'; fecha: string; valor: string } | null>(null)
 
   async function llamar(ruta: string, body: Record<string, unknown>) {
     const res = await fetch(ruta, {
@@ -121,7 +120,7 @@ export default function ParametrosPanel({
     setAviso(null)
     try {
       await llamar('/api/admin/indicadores', { accion: 'refrescar' })
-      setAviso({ tipo: 'ok', texto: 'UF y UTM actualizadas desde mindicador.cl' })
+      setAviso({ tipo: 'ok', texto: 'Indicadores actualizados' })
       router.refresh()
     } catch (e) {
       setAviso({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudo actualizar' })
@@ -259,30 +258,33 @@ export default function ParametrosPanel({
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <h2 className="text-lg font-semibold text-ink">UF y UTM</h2>
+          <h2 className="text-lg font-semibold text-ink">UF, UTM, dólar y euro</h2>
           <button type="button" onClick={refrescar} disabled={cargando === 'refrescar'} className={CLASE_BOTON_2}>
             {cargando === 'refrescar' ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            Actualizar ahora desde mindicador.cl
+            Actualizar ahora
           </button>
         </div>
         <p className="text-sm text-muted mb-3">
-          Se actualizan solos cuando alguien abre una pantalla que los usa y el valor de hoy no está guardado. Si la
-          fuente falla, la app muestra el último valor guardado con su fecha. Verifica siempre contra el SII o el Banco
-          Central antes de usarlos en un documento oficial.
+          Se actualizan solos cuando alguien abre una pantalla que los usa y el valor de hoy no está guardado. Fuente
+          principal: findic.cl (declara que los datos vienen del Banco Central); si falla, mindicador.cl. Dólar y euro
+          son solo informativos. Si ninguna responde, la app muestra el último valor guardado con su fecha. Verifica
+          siempre contra el SII o el Banco Central antes de usarlos en un documento oficial.
         </p>
         {errorIndicadores && (
           <div className="mb-3 rounded-card border border-danger/25 bg-danger/[0.06] p-3 text-sm text-danger">
             No se pudo actualizar: {errorIndicadores}
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {([
-            ['uf', 'UF', uf],
-            ['utm', 'UTM', utm],
+            ['uf', 'UF', indicadores.uf],
+            ['utm', 'UTM', indicadores.utm],
+            ['dolar', 'Dólar', indicadores.dolar],
+            ['euro', 'Euro', indicadores.euro],
           ] as const).map(([codigo, nombre, v]) => (
             <div key={codigo} className="bg-surface rounded-card border border-border p-4">
               <p className="text-sm text-muted">{nombre}</p>
@@ -290,7 +292,7 @@ export default function ParametrosPanel({
                 {v ? `$${fmtNum(v.valor)}` : 'Sin dato'}
               </p>
               <p className="text-sm text-muted">
-                {v ? `Al ${fmtFecha(v.fecha)}${v.manual ? ' · ingresado a mano' : ''}` : 'Aún no hay valores guardados'}
+                {v ? `Al ${fmtFecha(v.fecha)}${v.manual ? ' · ingresado a mano' : v.fuente ? ` · ${v.fuente}` : ''}` : 'Aún no hay valores guardados'}
               </p>
               <button
                 type="button"
@@ -351,7 +353,7 @@ export default function ParametrosPanel({
         {historialIndicadores.length > 0 && (
           <div className="mt-3 bg-surface rounded-card border border-border overflow-x-auto">
             <table className="w-full text-sm">
-              <caption className="sr-only">Últimos valores guardados de UF y UTM</caption>
+              <caption className="sr-only">Últimos valores guardados de los indicadores</caption>
               <thead>
                 <tr className="text-left text-muted border-b border-border">
                   <th scope="col" className="px-4 py-2 font-medium">Indicador</th>
@@ -366,7 +368,7 @@ export default function ParametrosPanel({
                     <td className="px-4 py-2 text-ink">{h.codigo.toUpperCase()}</td>
                     <td className="px-4 py-2 text-ink">{fmtFecha(h.fecha)}</td>
                     <td className="px-4 py-2 text-ink text-right tabular-nums">${fmtNum(h.valor)}</td>
-                    <td className="px-4 py-2 text-muted">{h.manual ? 'Manual' : 'mindicador.cl'}</td>
+                    <td className="px-4 py-2 text-muted">{h.manual ? 'Manual' : (h.fuente ?? '—')}</td>
                   </tr>
                 ))}
               </tbody>

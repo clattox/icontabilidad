@@ -20,9 +20,9 @@ export default async function ParametrosPage() {
     obtenerIndicadores(),
     admin
       .from('indicadores')
-      .select('codigo, fecha, valor, manual')
+      .select('codigo, fecha, valor, manual, fuente')
       .order('fecha', { ascending: false })
-      .limit(10),
+      .limit(16),
   ])
 
   return (
@@ -44,11 +44,10 @@ export default async function ParametrosPage() {
       <ParametrosPanel
         filas={(filas as FilaParametro[]) ?? []}
         log={(log as FilaLog[]) ?? []}
-        uf={indicadores.uf}
-        utm={indicadores.utm}
+        indicadores={indicadores}
         errorIndicadores={indicadores.error ?? null}
         historialIndicadores={
-          (historialIndicadores as { codigo: string; fecha: string; valor: number | string; manual: boolean }[]) ?? []
+          (historialIndicadores as { codigo: string; fecha: string; valor: number | string; manual: boolean; fuente: string | null }[]) ?? []
         }
       />
     </div>

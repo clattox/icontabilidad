@@ -27,10 +27,11 @@ create table if not exists public.parametros_log (
 );
 
 create table if not exists public.indicadores (
-  codigo text not null check (codigo in ('uf', 'utm')),
+  codigo text not null check (codigo in ('uf', 'utm', 'dolar', 'euro')),
   fecha date not null,
   valor numeric(14,2) not null check (valor > 0),
   manual boolean not null default false,  -- true = ingresado a mano por el superusuario
+  fuente text,                            -- findic.cl, mindicador.cl o Manual
   updated_at timestamptz not null default now(),
   primary key (codigo, fecha)
 );
@@ -57,3 +58,8 @@ insert into public.parametros_tributarios (codigo, valor, nota) values
   ('salud_tasa', 7, 'Valor inicial: mínimo legal'),
   ('cesantia_tasa', 0.6, 'Valor inicial: trabajador, contrato indefinido')
 on conflict (codigo) do nothing;
+
+-- Si ya habías corrido la versión anterior de esta migración (solo UF y UTM), ejecuta además esto:
+alter table public.indicadores add column if not exists fuente text;
+alter table public.indicadores drop constraint if exists indicadores_codigo_check;
+alter table public.indicadores add constraint indicadores_codigo_check check (codigo in ('uf', 'utm', 'dolar', 'euro'));

@@ -1,28 +1,35 @@
 /**
- * UF y UTM: se guardan en la tabla `indicadores` y se refrescan al leer
- * (si el valor de hoy no está guardado, se consulta mindicador.cl).
+ * UF, UTM, dólar y euro: se guardan en la tabla `indicadores` y se refrescan al
+ * leer (si falta el valor de hoy de la UF o el de este mes de la UTM, se consulta
+ * la fuente). Dólar y euro son solo informativos.
+ *
+ * Fuentes, en este orden: findic.cl (declara que los datos vienen del Banco Central)
+ * y, si falla para algún indicador, mindicador.cl. Ver "Fuentes" en el panel.
  *
  * SOLO server-side: usa el cliente admin para escribir. Se llama desde Server
  * Components de páginas que ya exigen sesión iniciada. Nunca desde 'use client'.
  *
- * Si la API falla, se devuelve el último valor guardado (con su fecha) y
- * `error` explica qué pasó; nunca se inventa un valor.
+ * Si ninguna fuente responde, se devuelve el último valor guardado (con su fecha)
+ * y `error` explica qué pasó; nunca se inventa un valor.
  */
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export const URL_INDICADORES = 'https://mindicador.cl/api'
+export const CODIGOS = ['uf', 'utm', 'dolar', 'euro'] as const
+export type CodigoIndicador = (typeof CODIGOS)[number]
+
+export const URL_FINDIC = 'https://findic.cl/api'
+export const URL_MINDICADOR = 'https://mindicador.cl/api'
 
 export interface ValorIndicador {
   /** YYYY-MM-DD */
   fecha: string
   valor: number
   manual: boolean
+  fuente: string | null
 }
 
-export interface Indicadores {
-  uf: ValorIndicador | null
-  utm: ValorIndicador | null
-  /** Mensaje si no se pudo actualizar desde la API (se muestran los últimos valores guardados). */
+export type Indicadores = Record<CodigoIndicador, ValorIndicador | null> & {
+  /** Mensaje si no se pudo actualizar algún indicador (se muestran los últimos valores guardados). */
   error?: string
 }
 
@@ -36,86 +43,146 @@ export function hoyChile(ahora: Date = new Date()): string {
   }).format(ahora)
 }
 
-// Evita golpear la API en cada visita si acaba de fallar o de responder.
+// Evita golpear las APIs en cada visita si acaban de fallar o de responder.
 let ultimoIntento = 0
 const ESPERA_MS = 10 * 60 * 1000
 
-async function leerGuardados(admin: ReturnType<typeof createAdminClient>) {
-  const [uf, utm] = await Promise.all(
-    (['uf', 'utm'] as const).map((codigo) =>
+type Admin = ReturnType<typeof createAdminClient>
+type Dato = { fecha: string; valor: number }
+
+async function leerGuardados(admin: Admin): Promise<Record<CodigoIndicador, ValorIndicador | null>> {
+  const filas = await Promise.all(
+    CODIGOS.map((codigo) =>
       admin
         .from('indicadores')
-        .select('fecha, valor, manual')
+        .select('fecha, valor, manual, fuente')
         .eq('codigo', codigo)
         .order('fecha', { ascending: false })
         .limit(1)
         .maybeSingle()
     )
   )
-  const convertir = (r: { data: { fecha: string; valor: number | string; manual: boolean } | null }): ValorIndicador | null =>
-    r.data ? { fecha: r.data.fecha, valor: Number(r.data.valor), manual: r.data.manual } : null
-  return { uf: convertir(uf), utm: convertir(utm) }
+  const salida = {} as Record<CodigoIndicador, ValorIndicador | null>
+  CODIGOS.forEach((codigo, i) => {
+    const d = filas[i].data as { fecha: string; valor: number | string; manual: boolean; fuente: string | null } | null
+    salida[codigo] = d ? { fecha: d.fecha, valor: Number(d.valor), manual: d.manual, fuente: d.fuente ?? null } : null
+  })
+  return salida
 }
 
-function estaAlDia(g: { uf: ValorIndicador | null; utm: ValorIndicador | null }, hoy: string): boolean {
-  if (!g.uf || !g.utm) return false
+function estaAlDia(g: Record<CodigoIndicador, ValorIndicador | null>, hoy: string): boolean {
+  if (!g.uf || !g.utm || !g.dolar || !g.euro) return false
   return g.uf.fecha >= hoy && g.utm.fecha.slice(0, 7) >= hoy.slice(0, 7)
 }
 
-interface RespuestaApi {
-  uf?: { fecha?: string; valor?: number }
-  utm?: { fecha?: string; valor?: number }
+function datoValido(fecha: unknown, valor: unknown): Dato | null {
+  if (typeof fecha !== 'string') return null
+  const f = fecha.slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return null
+  if (typeof valor !== 'number' || !Number.isFinite(valor) || valor <= 0) return null
+  return { fecha: f, valor }
 }
 
-/** Consulta mindicador.cl y guarda UF/UTM (sin pisar valores ingresados a mano). */
-async function consultarYGuardar(admin: ReturnType<typeof createAdminClient>): Promise<string | null> {
-  let json: RespuestaApi
+/** findic.cl/api/{codigo}: serie con { fecha, valor }; se toma el dato más reciente que no sea futuro. */
+async function desdeFindic(codigo: CodigoIndicador, hoy: string): Promise<Dato | null> {
   try {
-    const res = await fetch(URL_INDICADORES, {
-      signal: AbortSignal.timeout(6000),
-      cache: 'no-store',
-    })
-    if (!res.ok) return `mindicador.cl respondió con error ${res.status}`
-    json = (await res.json()) as RespuestaApi
+    const res = await fetch(`${URL_FINDIC}/${codigo}`, { signal: AbortSignal.timeout(6000), cache: 'no-store' })
+    if (!res.ok) return null
+    const json = (await res.json()) as { serie?: { fecha?: unknown; valor?: unknown }[] }
+    let mejor: Dato | null = null
+    for (const item of json.serie ?? []) {
+      const d = datoValido(item.fecha, item.valor)
+      if (d && d.fecha <= hoy && (!mejor || d.fecha > mejor.fecha)) mejor = d
+    }
+    return mejor
   } catch {
-    return 'No se pudo conectar con mindicador.cl'
+    return null
+  }
+}
+
+/** mindicador.cl/api: un solo llamado con todos los indicadores. */
+async function desdeMindicador(hoy: string): Promise<Partial<Record<CodigoIndicador, Dato>>> {
+  try {
+    const res = await fetch(URL_MINDICADOR, { signal: AbortSignal.timeout(6000), cache: 'no-store' })
+    if (!res.ok) return {}
+    const json = (await res.json()) as Record<string, { fecha?: unknown; valor?: unknown } | undefined>
+    const salida: Partial<Record<CodigoIndicador, Dato>> = {}
+    for (const codigo of CODIGOS) {
+      const d = datoValido(json[codigo]?.fecha, json[codigo]?.valor)
+      if (d && d.fecha <= hoy) salida[codigo] = d
+    }
+    return salida
+  } catch {
+    return {}
+  }
+}
+
+/** Consulta las fuentes y guarda (sin pisar valores ingresados a mano). Devuelve un mensaje si algo falló. */
+async function consultarYGuardar(admin: Admin, hoy: string): Promise<string | null> {
+  const obtenidos: Partial<Record<CodigoIndicador, Dato & { fuente: string }>> = {}
+
+  const respuestas = await Promise.all(CODIGOS.map((c) => desdeFindic(c, hoy)))
+  CODIGOS.forEach((c, i) => {
+    const d = respuestas[i]
+    if (d) obtenidos[c] = { ...d, fuente: 'findic.cl' }
+  })
+
+  const faltan = CODIGOS.filter((c) => !obtenidos[c])
+  if (faltan.length > 0) {
+    const resp = await desdeMindicador(hoy)
+    for (const c of faltan) {
+      const d = resp[c]
+      if (d) obtenidos[c] = { ...d, fuente: 'mindicador.cl' }
+    }
   }
 
-  for (const codigo of ['uf', 'utm'] as const) {
-    const item = json[codigo]
-    const fecha = typeof item?.fecha === 'string' ? item.fecha.slice(0, 10) : ''
-    const valor = item?.valor
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || typeof valor !== 'number' || !Number.isFinite(valor) || valor <= 0) {
-      return `La respuesta de mindicador.cl no trae un valor válido para ${codigo.toUpperCase()}`
-    }
+  const sinDato = CODIGOS.filter((c) => !obtenidos[c])
+  let errorGuardado: string | null = null
+  for (const codigo of CODIGOS) {
+    const d = obtenidos[codigo]
+    if (!d) continue
     const { data: existente } = await admin
       .from('indicadores')
       .select('manual')
       .eq('codigo', codigo)
-      .eq('fecha', fecha)
+      .eq('fecha', d.fecha)
       .maybeSingle()
     if (existente?.manual) continue // un valor corregido a mano no se pisa
     const { error } = await admin
       .from('indicadores')
-      .upsert({ codigo, fecha, valor, manual: false, updated_at: new Date().toISOString() }, { onConflict: 'codigo,fecha' })
-    if (error) return `No se pudo guardar ${codigo.toUpperCase()}: ${error.message}`
+      .upsert(
+        { codigo, fecha: d.fecha, valor: d.valor, manual: false, fuente: d.fuente, updated_at: new Date().toISOString() },
+        { onConflict: 'codigo,fecha' }
+      )
+    if (error) errorGuardado = `No se pudo guardar ${codigo.toUpperCase()}: ${error.message}`
+  }
+
+  if (errorGuardado) return errorGuardado
+  if (sinDato.length > 0) {
+    return `No se pudo obtener ${sinDato.map((c) => c.toUpperCase()).join(', ')} ni desde findic.cl ni desde mindicador.cl`
   }
   return null
 }
 
 /**
- * Devuelve UF y UTM vigentes, refrescando desde la API si hace falta.
+ * Devuelve los indicadores vigentes, refrescando desde las fuentes si hace falta.
  * `forzar` ignora la espera entre intentos (botón del superusuario).
  */
 export async function obtenerIndicadores(opciones: { forzar?: boolean } = {}): Promise<Indicadores> {
-  const admin = createAdminClient()
+  const vacio: Indicadores = { uf: null, utm: null, dolar: null, euro: null }
+  let admin: Admin
+  try {
+    admin = createAdminClient()
+  } catch {
+    return { ...vacio, error: 'Falta la configuración del servidor para guardar indicadores' }
+  }
   const hoy = hoyChile()
 
-  let guardados: Awaited<ReturnType<typeof leerGuardados>>
+  let guardados: Record<CodigoIndicador, ValorIndicador | null>
   try {
     guardados = await leerGuardados(admin)
   } catch {
-    return { uf: null, utm: null, error: 'No se pudo leer la tabla de indicadores (¿se corrió la migración?)' }
+    return { ...vacio, error: 'No se pudo leer la tabla de indicadores (¿se corrió la migración?)' }
   }
 
   if (estaAlDia(guardados, hoy) && !opciones.forzar) return guardados
@@ -124,7 +191,7 @@ export async function obtenerIndicadores(opciones: { forzar?: boolean } = {}): P
   if (!opciones.forzar && ahora - ultimoIntento < ESPERA_MS) return guardados
   ultimoIntento = ahora
 
-  const error = await consultarYGuardar(admin)
+  const error = await consultarYGuardar(admin, hoy)
   const actualizados = await leerGuardados(admin).catch(() => guardados)
   return error ? { ...actualizados, error } : actualizados
 }
