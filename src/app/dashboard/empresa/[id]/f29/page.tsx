@@ -3,9 +3,10 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, AlertTriangle, Receipt, CalendarClock } from 'lucide-react'
 import { formatCLP, MESES } from '@/lib/utils'
-import { calcularF29Anual, proximoVencimientoF29 } from '@/lib/iva'
+import { calcularF29Anual, calcularPPM, proximoVencimientoF29 } from '@/lib/iva'
 import ExportButtons from '@/components/ExportButtons'
 import GraficoF29 from '@/components/f29/GraficoF29'
+import PpmTasaForm from '@/components/f29/PpmTasaForm'
 import type { Empresa, Periodo, DocumentoCV } from '@/types'
 
 export default async function F29Page({
@@ -57,6 +58,8 @@ export default async function F29Page({
     periodoActivo.anio === hoy.getFullYear() ? hoy.getMonth() + 1 : f29Anual.findIndex((m) => m.debitoFiscal || m.creditoFiscal) + 1 || 1
   const mesActivo = mes ? Number(mes) : mesDefault
   const datoMes = f29Anual[mesActivo - 1]
+  const tasaPPM = emp.ppm_tasa
+  const ppmMes = calcularPPM(datoMes.baseImponible, tasaPPM)
 
   return (
     <div>
@@ -179,13 +182,15 @@ export default async function F29Page({
               filename={`f29-${emp.razon_social}-${periodoActivo.anio}`}
               sheetName="F29"
               data={[
-                ['Mes', 'Débito Fiscal', 'Crédito Fiscal', 'Remanente Anterior', 'IVA a Pagar', 'Remanente Nuevo'],
+                ['Mes', 'Base Imponible', 'Débito Fiscal', 'Crédito Fiscal', 'Remanente Anterior', 'IVA a Pagar', `PPM (${tasaPPM ?? 0}%)`, 'Remanente Nuevo'],
                 ...f29Anual.map((m) => [
                   MESES[m.mes - 1],
+                  m.baseImponible,
                   m.debitoFiscal,
                   m.creditoFiscal,
                   m.remanenteAnterior,
                   m.ivaAPagar,
+                  calcularPPM(m.baseImponible, tasaPPM),
                   m.remanenteNuevo,
                 ]),
               ]}
@@ -194,6 +199,10 @@ export default async function F29Page({
 
           {/* Resumen del mes */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-surface border border-border rounded-card p-5">
+              <p className="text-xs font-medium text-muted mb-1">Base imponible (ventas netas)</p>
+              <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(datoMes.baseImponible)}</p>
+            </div>
             <div className="bg-surface border border-border rounded-card p-5">
               <p className="text-xs font-medium text-muted mb-1">Débito Fiscal (IVA Ventas)</p>
               <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(datoMes.debitoFiscal)}</p>
@@ -228,6 +237,31 @@ export default async function F29Page({
             </div>
           </div>
 
+          {/* PPM */}
+          <div className="bg-surface border border-border rounded-card p-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <p className="text-xs font-medium text-muted mb-1">
+                  PPM {tasaPPM == null ? '' : `(${String(tasaPPM).replace('.', ',')} % de la base imponible)`}
+                </p>
+                <p className="text-xl font-semibold text-ink tabular-nums">
+                  {tasaPPM == null ? 'Sin tasa' : formatCLP(ppmMes)}
+                </p>
+              </div>
+              {tasaPPM != null && (
+                <div>
+                  <p className="text-xs font-medium text-muted mb-1">IVA a pagar + PPM</p>
+                  <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(datoMes.ivaAPagar + ppmMes)}</p>
+                </div>
+              )}
+            </div>
+            <PpmTasaForm empresaId={emp.id} tasaInicial={tasaPPM} />
+            <p className="text-xs text-muted">
+              El PPM se calcula como tasa × base imponible del mes. La tasa que corresponde a tu cliente la fija el SII
+              (aparece en su declaración anterior); verifícala antes de declarar.
+            </p>
+          </div>
+
           {/* Gráfico anual */}
           <GraficoF29 datos={f29Anual} />
 
@@ -241,10 +275,12 @@ export default async function F29Page({
                 <thead>
                   <tr className="text-left text-muted text-xs border-b border-border">
                     <th className="px-5 py-2 font-medium">Mes</th>
+                    <th className="px-3 py-2 font-medium text-right">Base Imponible</th>
                     <th className="px-3 py-2 font-medium text-right">Débito Fiscal</th>
                     <th className="px-3 py-2 font-medium text-right">Crédito Fiscal</th>
                     <th className="px-3 py-2 font-medium text-right">Remanente Ant.</th>
                     <th className="px-3 py-2 font-medium text-right">IVA a Pagar</th>
+                    <th className="px-3 py-2 font-medium text-right">PPM</th>
                     <th className="px-5 py-2 font-medium text-right">Remanente Nuevo</th>
                   </tr>
                 </thead>
@@ -257,11 +293,15 @@ export default async function F29Page({
                       }`}
                     >
                       <td className="px-5 py-2.5 text-ink">{MESES[m.mes - 1]}</td>
+                      <td className="px-3 py-2.5 text-right text-ink tabular-nums">{formatCLP(m.baseImponible)}</td>
                       <td className="px-3 py-2.5 text-right text-ink tabular-nums">{formatCLP(m.debitoFiscal)}</td>
                       <td className="px-3 py-2.5 text-right text-ink tabular-nums">{formatCLP(m.creditoFiscal)}</td>
                       <td className="px-3 py-2.5 text-right text-muted tabular-nums">{formatCLP(m.remanenteAnterior)}</td>
                       <td className="px-3 py-2.5 text-right font-medium text-danger tabular-nums">
                         {m.ivaAPagar > 0 ? formatCLP(m.ivaAPagar) : '—'}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-ink tabular-nums">
+                        {tasaPPM != null && m.baseImponible > 0 ? formatCLP(calcularPPM(m.baseImponible, tasaPPM)) : '—'}
                       </td>
                       <td className="px-5 py-2.5 text-right font-medium text-success tabular-nums">
                         {m.remanenteNuevo > 0 ? formatCLP(m.remanenteNuevo) : '—'}

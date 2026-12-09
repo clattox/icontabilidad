@@ -21,6 +21,7 @@ export interface Empresa {
   direccion: string | null
   ciudad: string | null
   codigo: string | null
+  ppm_tasa: number | null
   activa: boolean
   created_at: string
   updated_at: string

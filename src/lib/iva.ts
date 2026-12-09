@@ -52,6 +52,8 @@ export function sumarTotales(docs: DocumentoCV[]): TotalesIva {
 
 export interface F29Mes {
   mes: number
+  /** Ventas netas del mes (neto de facturas/boletas menos notas de crédito): base del débito fiscal y del PPM. */
+  baseImponible: number
   debitoFiscal: number
   creditoFiscal: number
   remanenteAnterior: number
@@ -74,6 +76,7 @@ export function calcularF29Anual(docs: DocumentoCV[]): F29Mes[] {
     const remanenteNuevo = Math.max(disponible - debitoFiscal, 0)
     resultado.push({
       mes,
+      baseImponible: ventas.neto,
       debitoFiscal,
       creditoFiscal,
       remanenteAnterior: remanente,
@@ -120,3 +123,9 @@ const MESES_CORTOS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ]
+
+/** PPM del mes: tasa (en %) aplicada a la base imponible, redondeado al peso. */
+export function calcularPPM(baseImponible: number, tasa: number | null): number {
+  if (tasa == null || baseImponible <= 0) return 0
+  return Math.round((baseImponible * tasa) / 100)
+}
