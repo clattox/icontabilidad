@@ -1,13 +1,14 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users, ChevronDown } from 'lucide-react'
+import { ArrowLeft, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users, ChevronDown, Wallet } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
 import type { Empresa, Movimiento, DocumentoCV } from '@/types'
 
 const MODULOS = [
   { href: 'libro-cv', icon: Receipt, label: 'Libro Compras y Ventas', hint: 'Facturas y boletas' },
   { href: 'f29', icon: Calculator, label: 'Propuesta F29', hint: 'Cálculo de IVA mensual' },
+  { href: 'cobrar-pagar', icon: Wallet, label: 'Por cobrar y por pagar', hint: 'Facturas a crédito pendientes' },
   { href: 'caja', icon: FileText, label: 'Caja Americano', hint: 'Ver movimientos' },
   { href: 'mayor', icon: BookOpen, label: 'Libro Mayor', hint: 'Ver por cuenta' },
   { href: 'diario', icon: ScrollText, label: 'Libro Diario', hint: 'Orden cronológico' },

@@ -1,13 +1,20 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { Building2, Plus, ChevronRight, Lock, AlertCircle } from 'lucide-react'
-import { formatCLP } from '@/lib/utils'
-import { calcularF29Anual } from '@/lib/iva'
-import type { Empresa, Perfil, Periodo, DocumentoCV } from '@/types'
+import { Building2, Plus, ChevronRight, Lock, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { formatCLP, MESES } from '@/lib/utils'
+import { calcularF29Anual, proximoVencimientoF29 } from '@/lib/iva'
+import type { Empresa, Perfil, Periodo, DocumentoCV, PagoCV } from '@/types'
 
 const PLAN_MAX: Record<string, number> = { free: 2, basico: 10, pro: 999 }
 
+interface Pendiente {
+  texto: string
+  /** 'aviso' = requiere acción; 'info' = conviene revisar */
+  nivel: 'aviso' | 'info'
+}
+
 interface KpiEmpresa {
+  pendientes?: Pendiente[]
   ivaAPagar: number | null
   ultimaActividad: string | null
   sinPeriodo: boolean
@@ -72,7 +79,71 @@ export default async function DashboardPage() {
         const fechas = [ultimoMov?.[0]?.updated_at, ultimoDoc?.[0]?.updated_at].filter(Boolean) as string[]
         const ultimaActividad = fechas.length > 0 ? fechas.sort().reverse()[0] : null
 
-        kpisPorEmpresa.set(empresa.id, { ivaAPagar, ultimaActividad, sinPeriodo: false })
+        // Pendientes: lo que el contador debería revisar en esta empresa
+        const pendientes: Pendiente[] = []
+        const sinCuenta = todosDocs.filter((d) => !d.cuenta_id || !d.forma_pago).length
+        if (sinCuenta > 0) {
+          pendientes.push({ texto: `${sinCuenta} documento${sinCuenta === 1 ? '' : 's'} sin cuenta o forma de pago`, nivel: 'aviso' })
+        }
+
+        const listos = todosDocs.filter((d) => d.cuenta_id && d.forma_pago && d.total)
+        const conAsiento = new Set<string>()
+        let consultaOk = true
+        for (let i = 0; i < listos.length; i += 200) {
+          const { data: movs, error: errMov } = await supabase
+            .from('movimientos')
+            .select('documento_cv_id')
+            .in('documento_cv_id', listos.slice(i, i + 200).map((d) => d.id))
+          if (errMov) {
+            consultaOk = false
+            break
+          }
+          for (const m of movs ?? []) conAsiento.add(m.documento_cv_id as string)
+        }
+        if (consultaOk) {
+          const sinAsiento = listos.filter((d) => !conAsiento.has(d.id)).length
+          if (sinAsiento > 0) {
+            pendientes.push({ texto: `${sinAsiento} documento${sinAsiento === 1 ? '' : 's'} sin asiento contable`, nivel: 'aviso' })
+          }
+        }
+
+        if (periodoActivo.anio === anioActual && mesActual > 1) {
+          const mesAnt = mesActual - 1
+          if (!todosDocs.some((d) => d.mes === mesAnt)) {
+            pendientes.push({ texto: `Sin documentos de ${MESES[mesAnt - 1]}`, nivel: 'info' })
+          }
+        }
+
+        const venc = proximoVencimientoF29()
+        if (periodoActivo.anio === anioActual && venc.diasRestantes >= 0 && venc.diasRestantes <= 7) {
+          pendientes.push({
+            texto: `F29 de ${venc.mesDeclarado} ${venc.diasRestantes === 0 ? 'vence hoy' : `vence en ${venc.diasRestantes} día${venc.diasRestantes === 1 ? '' : 's'}`}`,
+            nivel: 'aviso',
+          })
+        }
+
+        const credito = todosDocs.filter((d) => d.forma_pago === 'credito' && d.tipo_doc !== 'nota_credito')
+        if (credito.length > 0) {
+          const { data: pagos, error: errPagos } = await supabase
+            .from('pagos_cv')
+            .select('documento_id, monto')
+            .eq('empresa_id', empresa.id)
+          if (!errPagos) {
+            const pagado = new Map<string, number>()
+            for (const p of (pagos as Pick<PagoCV, 'documento_id' | 'monto'>[]) ?? []) {
+              pagado.set(p.documento_id, (pagado.get(p.documento_id) ?? 0) + p.monto)
+            }
+            const vencidas = credito.filter((d) => {
+              const dias = Math.floor((Date.now() - new Date(d.fecha + 'T00:00:00').getTime()) / 86400000)
+              return dias > 60 && d.total - (pagado.get(d.id) ?? 0) > 0
+            }).length
+            if (vencidas > 0) {
+              pendientes.push({ texto: `${vencidas} factura${vencidas === 1 ? '' : 's'} a crédito con más de 60 días`, nivel: 'aviso' })
+            }
+          }
+        }
+
+        kpisPorEmpresa.set(empresa.id, { ivaAPagar, ultimaActividad, sinPeriodo: false, pendientes })
       })
     )
   }
@@ -150,6 +221,30 @@ export default async function DashboardPage() {
                     RUT {empresa.rut}
                     {empresa.giro && ` · ${empresa.giro}`}
                   </p>
+                  {kpi && !kpi.sinPeriodo && (
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {kpi.pendientes && kpi.pendientes.length > 0 ? (
+                        kpi.pendientes.map((p) => (
+                          <li
+                            key={p.texto}
+                            className={`inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 text-xs ${
+                              p.nivel === 'aviso'
+                                ? 'border-warning/30 bg-warning/[0.08] text-warning'
+                                : 'border-border bg-background text-muted'
+                            }`}
+                          >
+                            <AlertCircle className="h-3 w-3" />
+                            {p.texto}
+                          </li>
+                        ))
+                      ) : (
+                        <li className="inline-flex items-center gap-1 text-xs text-success">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Sin pendientes detectados
+                        </li>
+                      )}
+                    </ul>
+                  )}
                 </div>
                 <div className="flex items-center gap-6 shrink-0">
                   {kpi?.sinPeriodo ? (

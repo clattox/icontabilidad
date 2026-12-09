@@ -203,3 +203,51 @@ export async function guardarSaldoInicial(
 }
 
 export const DETALLE_SALDO_INICIAL = 'Saldo inicial'
+
+/**
+ * Registra el pago de un documento a crédito y genera su asiento:
+ * compra: Debe Proveedores / Haber Caja o Banco; venta: Debe Caja o Banco / Haber Clientes.
+ * Si falla el asiento, deshace el pago para no dejar datos a medias.
+ */
+export async function registrarPagoDocumento(
+  supabase: SupabaseClient,
+  doc: DocumentoCV,
+  pago: { fecha: string; monto: number; medio: 'efectivo' | 'transferencia' | 'tarjeta' }
+): Promise<void> {
+  const { data: creado, error } = await supabase
+    .from('pagos_cv')
+    .insert({ empresa_id: doc.empresa_id, documento_id: doc.id, ...pago })
+    .select('id')
+    .single()
+  if (error) throw error
+  const pagoId = (creado as { id: string }).id
+
+  try {
+    const c = await asegurarCuentas(supabase, doc.empresa_id, ['caja', 'banco', 'clientes', 'proveedores'])
+    const dinero = pago.medio === 'efectivo' ? c.caja : c.banco
+    const etiqueta = TIPOS_DOC.find((t) => t.value === doc.tipo_doc)?.label ?? doc.tipo_doc
+    const detalle = `Pago ${etiqueta}${doc.folio ? ` ${doc.folio}` : ''}${
+      doc.razon_social_contraparte ? ` — ${doc.razon_social_contraparte}` : ''
+    }`
+    const asientoId = crypto.randomUUID()
+    const comun = {
+      periodo_id: doc.periodo_id,
+      empresa_id: doc.empresa_id,
+      fecha: pago.fecha,
+      mes: Number(pago.fecha.split('-')[1]),
+      n_comprobante: doc.folio,
+      detalle,
+      asiento_id: asientoId,
+      pago_cv_id: pagoId,
+    }
+    const esCompra = doc.tipo === 'compra'
+    const { error: errMov } = await supabase.from('movimientos').insert([
+      { ...comun, cuenta_id: esCompra ? c.proveedores : dinero, debe: pago.monto, haber: 0 },
+      { ...comun, cuenta_id: esCompra ? dinero : c.clientes, debe: 0, haber: pago.monto },
+    ])
+    if (errMov) throw errMov
+  } catch (e) {
+    await supabase.from('pagos_cv').delete().eq('id', pagoId)
+    throw e
+  }
+}

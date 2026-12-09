@@ -59,6 +59,7 @@ export interface Movimiento {
   haber: number
   asiento_id: string | null
   documento_cv_id: string | null
+  pago_cv_id: string | null
   created_at: string
   updated_at: string
 }
@@ -158,4 +159,14 @@ export interface FactorSii {
   factor_ppm: number
   porcentaje_retiro: number
   factor_retiro: number
+}
+
+export interface PagoCV {
+  id: string
+  empresa_id: string
+  documento_id: string
+  fecha: string
+  monto: number
+  medio: 'efectivo' | 'transferencia' | 'tarjeta'
+  created_at: string
 }
