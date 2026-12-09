@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users } from 'lucide-react'
+import { ArrowLeft, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users, ChevronDown } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
 import type { Empresa, Movimiento, DocumentoCV } from '@/types'
 
@@ -141,43 +141,55 @@ export default async function EmpresaPage({
       </div>
 
       {/* Actividad reciente */}
-      <div className="bg-surface rounded-card border border-border p-6 mb-6">
-        <div className="flex items-center gap-2 mb-4">
-          <History className="w-4 h-4 text-muted" />
-          <h2 className="font-semibold text-ink">Actividad reciente</h2>
-        </div>
-        {actividad.length === 0 ? (
-          <p className="text-muted text-sm">Aún no hay movimientos ni documentos registrados.</p>
-        ) : (
-          <div className="divide-y divide-border -mx-3">
-            {actividad.map((a) => (
-              <div
-                key={a.id}
-                className="flex items-center justify-between py-2.5 px-3 hover:bg-background transition-colors"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-pill border ${
-                      a.esNuevo
-                        ? 'bg-success/[0.08] text-success border-success/20'
-                        : 'bg-background text-muted border-border'
-                    }`}
-                  >
-                    {a.esNuevo ? 'Nuevo' : 'Editado'}
-                  </span>
-                  <span className="text-sm text-ink truncate">{a.descripcion}</span>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-sm text-ink font-medium tabular-nums">{formatCLP(a.monto)}</span>
-                  <span className="text-xs text-muted w-24 text-right tabular-nums">
-                    {new Date(a.fecha).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-              </div>
-            ))}
+      <details className="group bg-surface rounded-card border border-border mb-6 overflow-hidden [&_summary::-webkit-details-marker]:hidden">
+        <summary
+          className="flex items-center justify-between gap-2 p-6 cursor-pointer list-none
+            hover:bg-background transition-colors
+            focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+        >
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4 text-muted" />
+            <h2 className="font-semibold text-ink">Actividad reciente</h2>
+            {actividad.length > 0 && (
+              <span className="text-xs text-muted">({actividad.length})</span>
+            )}
           </div>
-        )}
-      </div>
+          <ChevronDown className="w-4 h-4 text-muted shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="px-6 pb-6">
+          {actividad.length === 0 ? (
+            <p className="text-muted text-sm">Aún no hay movimientos ni documentos registrados.</p>
+          ) : (
+            <div className="divide-y divide-border -mx-3">
+              {actividad.map((a) => (
+                <div
+                  key={a.id}
+                  className="flex items-center justify-between py-2.5 px-3 hover:bg-background transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-pill border ${
+                        a.esNuevo
+                          ? 'bg-success/[0.08] text-success border-success/20'
+                          : 'bg-background text-muted border-border'
+                      }`}
+                    >
+                      {a.esNuevo ? 'Nuevo' : 'Editado'}
+                    </span>
+                    <span className="text-sm text-ink truncate">{a.descripcion}</span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-sm text-ink font-medium tabular-nums">{formatCLP(a.monto)}</span>
+                    <span className="text-xs text-muted w-24 text-right tabular-nums">
+                      {new Date(a.fecha).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </details>
 
       {/* Períodos */}
       <div className="bg-surface rounded-card border border-border p-6">
