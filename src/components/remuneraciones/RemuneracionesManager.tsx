@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { formatCLP, MESES } from '@/lib/utils'
+import { formatCLP, MESES, mensajeErrorGuardado } from '@/lib/utils'
 import { TASAS_DEFAULT, calcularLiquidacion, type DatosLiquidacion } from '@/lib/remuneraciones'
 import { Plus, Loader2, Pencil, Printer, AlertTriangle, Users, Clock } from 'lucide-react'
 import AsistenciaManager from './AsistenciaManager'
@@ -137,7 +137,7 @@ export default function RemuneracionesManager({
       : await supabase.from('empleados').insert({ ...datos, empresa_id: empresaId })
     setCargando(false)
     if (err) {
-      setError(err.message)
+      setError(mensajeErrorGuardado(err, err.message))
       return
     }
     setShowFormEmpleado(false)
@@ -225,7 +225,7 @@ export default function RemuneracionesManager({
       : await supabase.from('liquidaciones').upsert(datos, { onConflict: 'empleado_id,periodo_id,mes' })
     setCargando(false)
     if (err) {
-      setError(err.message)
+      setError(mensajeErrorGuardado(err, err.message))
       return
     }
     setEmpleadoLiqActivo(null)

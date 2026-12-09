@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Loader2, Pencil, Search, X } from 'lucide-react'
-import { formatCLP, MESES } from '@/lib/utils'
+import { formatCLP, MESES, mensajeErrorGuardado } from '@/lib/utils'
 import { TASA_IVA, TIPOS_DOC, sumarTotales } from '@/lib/iva'
 import ExportButtons from '@/components/ExportButtons'
 import type { DocumentoCV, TipoDocumentoCV } from '@/types'
@@ -154,7 +154,7 @@ export default function LibroComprasVentas({
       : await supabase.from('documentos_cv').insert({ ...datos, empresa_id: empresaId, periodo_id: periodoId })
     setLoading(false)
     if (err) {
-      setError(err.message)
+      setError(mensajeErrorGuardado(err, err.message))
       return
     }
     setMes(fechaMes)

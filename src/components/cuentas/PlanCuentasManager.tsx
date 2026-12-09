@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Loader2, Power } from 'lucide-react'
+import { mensajeErrorGuardado } from '@/lib/utils'
 import type { PlanCuenta } from '@/types'
 
 const TIPOS: { value: PlanCuenta['tipo']; label: string }[] = [
@@ -58,7 +59,11 @@ export default function PlanCuentasManager({
     })
     setLoading(false)
     if (err) {
-      setError(err.message.includes('duplicate') ? 'Ya existe una cuenta con ese código' : err.message)
+      setError(
+        err.message.includes('duplicate')
+          ? 'Ya existe una cuenta con ese código'
+          : mensajeErrorGuardado(err, err.message)
+      )
       return
     }
     setForm({ codigo: '', nombre: '', tipo: 'activo', naturaleza: 'ingreso' })

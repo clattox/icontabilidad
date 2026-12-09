@@ -66,3 +66,21 @@ export function diasDesde(fechaIso: string): number {
   const ms = new Date(new Date().toDateString()).getTime() - new Date(fechaIso + 'T00:00:00').getTime()
   return Math.floor(ms / (1000 * 60 * 60 * 24))
 }
+
+const MENSAJE_CUENTA_BLOQUEADA =
+  'Tu cuenta está bloqueada (trial vencido o cuenta desactivada): puedes ver y exportar tu información, pero no crear ni editar, hasta regularizar tu plan.'
+
+/**
+ * Cuando una operación de crear/editar es rechazada por la política RLS de
+ * perfil_bloqueado() (ver migración 20261209_trial_y_bloqueo.sql), Postgres
+ * devuelve el código 42501. Esta función detecta ese caso para mostrar un
+ * mensaje claro en vez de un error genérico; para cualquier otro error,
+ * devuelve el mensaje por defecto que cada formulario ya tenía.
+ */
+export function mensajeErrorGuardado(
+  error: { code?: string; message?: string } | null | undefined,
+  mensajePorDefecto: string
+): string {
+  if (error?.code === '42501') return MENSAJE_CUENTA_BLOQUEADA
+  return mensajePorDefecto
+}

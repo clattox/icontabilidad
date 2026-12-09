@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { ArrowLeft, Loader2 } from 'lucide-react'
-import { formatRut, validarRut } from '@/lib/utils'
+import { formatRut, validarRut, mensajeErrorGuardado } from '@/lib/utils'
 
 export default function NuevaEmpresaPage() {
   const router = useRouter()
@@ -73,7 +73,7 @@ export default function NuevaEmpresaPage() {
       if (insertError.code === '23505') {
         setError('Ya tienes una empresa registrada con ese RUT')
       } else {
-        setError('Error al guardar. Inténtalo de nuevo.')
+        setError(mensajeErrorGuardado(insertError, 'Error al guardar. Inténtalo de nuevo.'))
       }
       setLoading(false)
       return

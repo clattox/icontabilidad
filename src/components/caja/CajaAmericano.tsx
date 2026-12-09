@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { formatCLP } from '@/lib/utils'
+import { formatCLP, mensajeErrorGuardado } from '@/lib/utils'
 import { Plus, Trash2, Loader2, TrendingUp, TrendingDown, Wallet, X } from 'lucide-react'
 import ExportButtons from '@/components/ExportButtons'
 import type { PlanCuenta, Movimiento } from '@/types'
@@ -124,7 +124,7 @@ export default function CajaAmericano({
     setLoading(false)
 
     if (insertError) {
-      setError('Error al guardar el movimiento. Inténtalo de nuevo.')
+      setError(mensajeErrorGuardado(insertError, 'Error al guardar el movimiento. Inténtalo de nuevo.'))
       return
     }
 

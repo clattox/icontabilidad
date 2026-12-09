@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { formatCLP } from '@/lib/utils'
+import { formatCLP, mensajeErrorGuardado } from '@/lib/utils'
 import { leerHojas, parsearLibroCV, type ResultadoParseoCV } from '@/lib/excelImportCV'
 import { TIPOS_DOC } from '@/lib/iva'
 import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
@@ -105,7 +105,8 @@ export default function ImportarLibroCV({
       setPaso('listo')
       router.refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al importar los documentos')
+      const err = e as { code?: string; message?: string }
+      setError(mensajeErrorGuardado(err, err?.message ?? 'Error al importar los documentos'))
       setPaso('revisar')
     } finally {
       setCargando(false)

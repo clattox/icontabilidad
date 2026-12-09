@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { formatCLP } from '@/lib/utils'
+import { formatCLP, mensajeErrorGuardado } from '@/lib/utils'
 import {
   leerHojas,
   parsearHojaCaja,
@@ -249,7 +249,8 @@ export default function ImportarExcel({
       setPaso('listo')
       router.refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al importar los datos')
+      const err = e as { code?: string; message?: string }
+      setError(mensajeErrorGuardado(err, err instanceof Error ? err.message : 'Error al importar los datos'))
       setPaso('mapear')
     } finally {
       setCargando(false)
