@@ -191,18 +191,17 @@ export default function ImportarLibroCV({
             {modo === 'resumenVentasSII' ? 'Sube el resumen de Ventas del SII' : 'Sube el detalle de Compras del SII (o tu planilla)'}
           </p>
 
-          <div className="mx-auto mb-4 max-w-md text-left">
-            <label className="mb-1 block text-sm font-medium text-ink">Tipo de archivo</label>
-            <select
-              value={modo}
-              onChange={(e) => setModo(e.target.value as ModoImportacion)}
-              className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
+          <p className="mb-4 text-sm text-muted">
+            {modo === 'resumenVentasSII' ? 'Archivo de Ventas.' : 'Archivo de Compras.'}{' '}
+            <button
+              type="button"
+              onClick={() => setModo(modo === 'resumenVentasSII' ? 'detallado' : 'resumenVentasSII')}
+              className="text-brand underline underline-offset-2 hover:text-brand-hover
                 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <option value="detallado">Compras: detalle del SII o planilla (una fila por documento)</option>
-              <option value="resumenVentasSII">Ventas: resumen mensual del SII (totales por tipo de documento)</option>
-            </select>
-          </div>
+              {modo === 'resumenVentasSII' ? 'Cambiar a Compras' : 'Cambiar a Ventas'}
+            </button>
+          </p>
 
           <p className="mb-4 text-sm text-muted max-w-md mx-auto">
             {modo === 'detallado' ? (
