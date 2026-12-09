@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { AlertTriangle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import Navbar from '@/components/layout/Navbar'
+import BarraGlobal from '@/components/indicadores/BarraGlobal'
 import { perfilBloqueado, diasDesde } from '@/lib/utils'
 import type { Perfil } from '@/types'
 
@@ -54,6 +56,9 @@ export default async function DashboardLayout({
             </div>
           </div>
         )}
+        <Suspense fallback={null}>
+          <BarraGlobal />
+        </Suspense>
       </div>
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 print:max-w-none print:p-0">
         {children}

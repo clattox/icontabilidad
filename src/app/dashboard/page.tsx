@@ -1,7 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { cargarParametros } from '@/lib/parametros'
-import { obtenerIndicadores } from '@/lib/indicadores'
-import BarraIndicadores from '@/components/indicadores/BarraIndicadores'
 import Link from 'next/link'
 import { Building2, Plus, ChevronRight, Lock, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { formatCLP, MESES } from '@/lib/utils'
@@ -25,7 +23,7 @@ interface KpiEmpresa {
 
 export default async function DashboardPage() {
   const supabase = await createClient()
-  const [parametros, indicadores] = await Promise.all([cargarParametros(supabase), obtenerIndicadores()])
+  const parametros = await cargarParametros(supabase)
   const { data: { user } } = await supabase.auth.getUser()
 
   const [{ data: perfil }, { data: empresas }] = await Promise.all([
@@ -166,8 +164,6 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <BarraIndicadores indicadores={indicadores} />
-
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>

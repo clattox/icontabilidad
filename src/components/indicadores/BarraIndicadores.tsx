@@ -16,31 +16,57 @@ const ITEMS = [
   { codigo: 'euro', nombre: 'Euro', decimales: 2 },
 ] as const
 
-/** Valores de referencia (solo informativos). Se ven al día cuando la fuente responde; si no, el último guardado con su fecha. */
-export default function BarraIndicadores({ indicadores }: { indicadores: Indicadores }) {
-  const hay = ITEMS.some((i) => indicadores[i.codigo])
+/**
+ * Franja fina con valores de referencia (solo informativos): UF, UTM, dólar, euro e IVA vigente.
+ * Si la fuente no responde, muestra el último valor guardado con su fecha.
+ * En pantallas angostas se desliza de lado (con teclado: Tab y flechas).
+ */
+export default function BarraIndicadores({
+  indicadores,
+  ivaTasa,
+}: {
+  indicadores: Indicadores
+  /** Fracción, p. ej. 0.19 */
+  ivaTasa?: number
+}) {
+  const hay = ITEMS.some((i) => indicadores[i.codigo]) || ivaTasa != null
   if (!hay) return null
   return (
-    <div className="print:hidden mb-6 rounded-card border border-border bg-surface px-4 py-2.5">
-      <p className="sr-only">Indicadores económicos de referencia</p>
-      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        {ITEMS.map(({ codigo, nombre, decimales }) => {
-          const v = indicadores[codigo]
-          if (!v) return null
-          return (
-            <div key={codigo} className="flex items-baseline gap-1.5">
-              <dt className="text-muted">{nombre}</dt>
-              <dd className="font-medium text-ink tabular-nums">
-                ${formato(v.valor, decimales)}
-                <span className="ml-1 font-normal text-muted">({fechaCorta(v.fecha)})</span>
-              </dd>
-            </div>
-          )
-        })}
-      </dl>
-      {indicadores.error && (
-        <p className="mt-1 text-sm text-muted">Algunos valores son los últimos guardados: no se pudo actualizar ahora.</p>
-      )}
+    <div className="border-b border-border bg-surface print:hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div
+          role="region"
+          aria-label="Indicadores económicos de referencia"
+          tabIndex={0}
+          className="flex gap-x-6 overflow-x-auto py-2 text-sm whitespace-nowrap
+            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-focus)]"
+        >
+          {ITEMS.map(({ codigo, nombre, decimales }) => {
+            const v = indicadores[codigo]
+            if (!v) return null
+            return (
+              <span key={codigo} className="flex items-baseline gap-1.5">
+                <span className="text-muted">{nombre}</span>
+                <span className="font-medium text-ink tabular-nums">
+                  ${formato(v.valor, decimales)}
+                  <span className="ml-1 font-normal text-muted">({fechaCorta(v.fecha)})</span>
+                </span>
+              </span>
+            )
+          })}
+          {ivaTasa != null && (
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-muted">IVA</span>
+              <span className="font-medium text-ink tabular-nums">
+                {new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(ivaTasa * 100)}%
+              </span>
+            </span>
+          )}
+          {indicadores.error && (
+            <span className="text-muted">Algunos valores son los últimos guardados: no se pudo actualizar ahora.</span>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

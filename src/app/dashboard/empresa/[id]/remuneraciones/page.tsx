@@ -1,7 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { cargarParametros } from '@/lib/parametros'
-import { obtenerIndicadores } from '@/lib/indicadores'
-import BarraIndicadores from '@/components/indicadores/BarraIndicadores'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
@@ -54,7 +52,7 @@ export default async function RemuneracionesPage({
   ])
 
   const emp = empresa as Empresa
-  const [parametros, indicadores] = await Promise.all([cargarParametros(supabase), obtenerIndicadores()])
+  const parametros = await cargarParametros(supabase)
   const hoy = new Date()
   const mesInicial = periodoActivo.anio === hoy.getFullYear() ? hoy.getMonth() + 1 : 1
 
@@ -97,8 +95,6 @@ export default async function RemuneracionesPage({
           </div>
         )}
       </div>
-
-      <BarraIndicadores indicadores={indicadores} />
 
       <RemuneracionesManager
         empresaId={id}

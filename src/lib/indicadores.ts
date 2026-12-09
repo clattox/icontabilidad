@@ -86,7 +86,7 @@ function datoValido(fecha: unknown, valor: unknown): Dato | null {
 /** findic.cl/api/{codigo}: serie con { fecha, valor }; se toma el dato más reciente que no sea futuro. */
 async function desdeFindic(codigo: CodigoIndicador, hoy: string): Promise<Dato | null> {
   try {
-    const res = await fetch(`${URL_FINDIC}/${codigo}`, { signal: AbortSignal.timeout(6000), cache: 'no-store' })
+    const res = await fetch(`${URL_FINDIC}/${codigo}`, { signal: AbortSignal.timeout(4000), cache: 'no-store' })
     if (!res.ok) return null
     const json = (await res.json()) as { serie?: { fecha?: unknown; valor?: unknown }[] }
     let mejor: Dato | null = null
@@ -103,7 +103,7 @@ async function desdeFindic(codigo: CodigoIndicador, hoy: string): Promise<Dato |
 /** mindicador.cl/api: un solo llamado con todos los indicadores. */
 async function desdeMindicador(hoy: string): Promise<Partial<Record<CodigoIndicador, Dato>>> {
   try {
-    const res = await fetch(URL_MINDICADOR, { signal: AbortSignal.timeout(6000), cache: 'no-store' })
+    const res = await fetch(URL_MINDICADOR, { signal: AbortSignal.timeout(4000), cache: 'no-store' })
     if (!res.ok) return {}
     const json = (await res.json()) as Record<string, { fecha?: unknown; valor?: unknown } | undefined>
     const salida: Partial<Record<CodigoIndicador, Dato>> = {}
