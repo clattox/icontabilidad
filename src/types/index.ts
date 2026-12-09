@@ -55,6 +55,7 @@ export interface Movimiento {
   cuenta_id: string
   debe: number
   haber: number
+  asiento_id: string | null
   created_at: string
   updated_at: string
 }

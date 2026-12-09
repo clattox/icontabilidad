@@ -19,8 +19,6 @@ interface Props {
   anio: number
 }
 
-type Tipo = 'ingreso' | 'egreso'
-
 export default function CajaAmericano({
   empresaId,
   periodoId,
@@ -40,8 +38,8 @@ export default function CajaAmericano({
     fecha: hoy,
     n_comprobante: '',
     detalle: '',
-    cuenta_id: cuentas[0]?.id ?? '',
-    tipo: 'ingreso' as Tipo,
+    cuenta_debe_id: cuentas[0]?.id ?? '',
+    cuenta_haber_id: cuentas[1]?.id ?? cuentas[0]?.id ?? '',
     monto: '',
   })
 
@@ -72,8 +70,8 @@ export default function CajaAmericano({
       fecha: hoy,
       n_comprobante: '',
       detalle: '',
-      cuenta_id: cuentas[0]?.id ?? '',
-      tipo: 'ingreso',
+      cuenta_debe_id: cuentas[0]?.id ?? '',
+      cuenta_haber_id: cuentas[1]?.id ?? cuentas[0]?.id ?? '',
       monto: '',
     })
     setError(null)
@@ -88,8 +86,12 @@ export default function CajaAmericano({
       setError('Ingresa un monto válido')
       return
     }
-    if (!form.cuenta_id) {
-      setError('Selecciona una cuenta')
+    if (!form.cuenta_debe_id || !form.cuenta_haber_id) {
+      setError('Selecciona ambas cuentas')
+      return
+    }
+    if (form.cuenta_debe_id === form.cuenta_haber_id) {
+      setError('La cuenta que aumenta (Debe) y la que disminuye (Haber) no pueden ser la misma')
       return
     }
     if (!form.detalle.trim()) {
@@ -100,18 +102,24 @@ export default function CajaAmericano({
     setLoading(true)
     const supabase = createClient()
     const mes = new Date(form.fecha + 'T00:00:00').getMonth() + 1
+    // Mismo asiento_id en ambas filas: vincula las dos patas de la transacción
+    // y garantiza que el monto en Debe siempre calce con el monto en Haber.
+    const asientoId = crypto.randomUUID()
 
-    const { error: insertError } = await supabase.from('movimientos').insert({
+    const base = {
       periodo_id: periodoId,
       empresa_id: empresaId,
       fecha: form.fecha,
       mes,
       n_comprobante: form.n_comprobante || null,
       detalle: form.detalle.trim(),
-      cuenta_id: form.cuenta_id,
-      debe: form.tipo === 'ingreso' ? montoNum : 0,
-      haber: form.tipo === 'egreso' ? montoNum : 0,
-    })
+      asiento_id: asientoId,
+    }
+
+    const { error: insertError } = await supabase.from('movimientos').insert([
+      { ...base, cuenta_id: form.cuenta_debe_id, debe: montoNum, haber: 0 },
+      { ...base, cuenta_id: form.cuenta_haber_id, debe: 0, haber: montoNum },
+    ])
 
     setLoading(false)
 
@@ -125,11 +133,19 @@ export default function CajaAmericano({
     router.refresh()
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este movimiento? Esta acción no se puede deshacer.')) return
-    setDeletingId(id)
+  async function handleDelete(m: MovimientoConCuenta) {
+    const esAsiento = Boolean(m.asiento_id)
+    const mensaje = esAsiento
+      ? '¿Eliminar este movimiento? Se eliminará también su contrapartida (la otra cuenta del mismo asiento). Esta acción no se puede deshacer.'
+      : '¿Eliminar este movimiento? Esta acción no se puede deshacer.'
+    if (!confirm(mensaje)) return
+    setDeletingId(m.id)
     const supabase = createClient()
-    await supabase.from('movimientos').delete().eq('id', id)
+    if (esAsiento) {
+      await supabase.from('movimientos').delete().eq('asiento_id', m.asiento_id as string)
+    } else {
+      await supabase.from('movimientos').delete().eq('id', m.id)
+    }
     setDeletingId(null)
     router.refresh()
   }
@@ -201,7 +217,7 @@ export default function CajaAmericano({
           onSubmit={handleSubmit}
           className="bg-surface border border-border rounded-card p-5 mb-6 space-y-4"
         >
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-muted mb-1.5">Fecha</label>
               <input
@@ -226,18 +242,6 @@ export default function CajaAmericano({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">Tipo</label>
-              <select
-                value={form.tipo}
-                onChange={(e) => setForm((f) => ({ ...f, tipo: e.target.value as Tipo }))}
-                className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
-                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              >
-                <option value="ingreso">Ingreso</option>
-                <option value="egreso">Egreso</option>
-              </select>
-            </div>
-            <div>
               <label className="block text-xs font-medium text-muted mb-1.5">Monto</label>
               <input
                 type="text"
@@ -255,10 +259,10 @@ export default function CajaAmericano({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">Cuenta</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">Cuenta que aumenta (Debe)</label>
               <select
-                value={form.cuenta_id}
-                onChange={(e) => setForm((f) => ({ ...f, cuenta_id: e.target.value }))}
+                value={form.cuenta_debe_id}
+                onChange={(e) => setForm((f) => ({ ...f, cuenta_debe_id: e.target.value }))}
                 required
                 className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
@@ -271,18 +275,35 @@ export default function CajaAmericano({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">Detalle</label>
-              <input
-                type="text"
-                value={form.detalle}
-                onChange={(e) => setForm((f) => ({ ...f, detalle: e.target.value }))}
-                placeholder="Descripción del movimiento"
+              <label className="block text-xs font-medium text-muted mb-1.5">Cuenta que disminuye (Haber)</label>
+              <select
+                value={form.cuenta_haber_id}
+                onChange={(e) => setForm((f) => ({ ...f, cuenta_haber_id: e.target.value }))}
                 required
                 className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
-                  placeholder:text-muted
                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-              />
+              >
+                {cuentas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.codigo} · {c.nombre}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-muted mb-1.5">Detalle</label>
+            <input
+              type="text"
+              value={form.detalle}
+              onChange={(e) => setForm((f) => ({ ...f, detalle: e.target.value }))}
+              placeholder="Descripción del movimiento"
+              required
+              className="w-full px-3 py-2 border border-border bg-surface text-ink rounded-control text-sm transition-colors
+                placeholder:text-muted
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            />
           </div>
 
           {error && (
@@ -353,11 +374,11 @@ export default function CajaAmericano({
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
-                        onClick={() => handleDelete(m.id)}
+                        onClick={() => handleDelete(m)}
                         disabled={deletingId === m.id}
                         className="text-muted hover:text-danger transition-colors
                           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                        title="Eliminar"
+                        title={m.asiento_id ? 'Eliminar (incluye contrapartida)' : 'Eliminar'}
                       >
                         {deletingId === m.id ? (
                           <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
