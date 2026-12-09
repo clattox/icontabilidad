@@ -83,7 +83,9 @@ export default function CajaAmericano({
   // (se invierte el orden de los asientos, no el de las filas dentro de cada asiento)
   const filasVisibles = useMemo(() => {
     const porClave = new Map(filas.map((f) => [f.id, f]))
-    return [...grupos].reverse().flatMap((g) => g.filas.map((m) => porClave.get(m.id)!))
+    return [...grupos]
+      .reverse()
+      .flatMap((g) => g.filas.map((m, i) => ({ ...porClave.get(m.id)!, esPrimera: i === 0, esHaber: (m.haber || 0) > 0 && !(m.debe || 0) })))
   }, [grupos, filas])
 
   function resetForm() {
@@ -179,7 +181,7 @@ export default function CajaAmericano({
             filename={`caja-americano-${empresaNombre}-${anio}`}
             sheetName="Caja Americano"
             data={[
-              ['Fecha', 'N° Comp.', 'Detalle', 'Cuenta', 'Debe', 'Haber', 'Saldo'],
+              ['Fecha', 'N° Comp.', 'Detalle', 'Cuenta', 'Debe', 'Haber'],
               ...filas.map((m) => [
                 new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL'),
                 m.n_comprobante || '',
@@ -187,7 +189,6 @@ export default function CajaAmericano({
                 m.plan_cuentas ? `${m.plan_cuentas.codigo} · ${m.plan_cuentas.nombre}` : '',
                 m.debe || 0,
                 m.haber || 0,
-                m.saldoAcumulado,
               ]),
             ]}
           />
@@ -196,25 +197,28 @@ export default function CajaAmericano({
       {/* Resumen */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="bg-surface border border-border rounded-card p-5">
-          <div className="flex items-center gap-2 text-success mb-1">
+          <div className="flex items-center gap-2 text-muted mb-1">
             <TrendingUp className="w-4 h-4" />
-            <span className="text-xs font-medium">Ingresos</span>
+            <span className="text-xs font-medium">Total Debe</span>
           </div>
           <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.ingresos)}</p>
         </div>
         <div className="bg-surface border border-border rounded-card p-5">
-          <div className="flex items-center gap-2 text-danger mb-1">
+          <div className="flex items-center gap-2 text-muted mb-1">
             <TrendingDown className="w-4 h-4" />
-            <span className="text-xs font-medium">Egresos</span>
+            <span className="text-xs font-medium">Total Haber</span>
           </div>
           <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.egresos)}</p>
         </div>
         <div className="bg-surface border border-border rounded-card p-5">
           <div className="flex items-center gap-2 text-muted mb-1">
             <Wallet className="w-4 h-4" />
-            <span className="text-xs font-medium">Saldo</span>
+            <span className="text-xs font-medium">Diferencia (Debe − Haber)</span>
           </div>
           <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.saldo)}</p>
+          <p className={`text-xs mt-1 ${totales.saldo === 0 ? 'text-success' : 'text-danger'}`}>
+            {totales.saldo === 0 ? 'Cuadrado' : 'Descuadrado: revisa los asientos'}
+          </p>
         </div>
       </div>
 
@@ -369,44 +373,49 @@ export default function CajaAmericano({
                   <th className="px-4 py-3 font-medium">N°</th>
                   <th className="px-4 py-3 font-medium">Detalle</th>
                   <th className="px-4 py-3 font-medium">Cuenta</th>
-                  <th className="px-4 py-3 font-medium text-right">Ingreso</th>
-                  <th className="px-4 py-3 font-medium text-right">Egreso</th>
-                  <th className="px-4 py-3 font-medium text-right">Saldo</th>
+                  <th className="px-4 py-3 font-medium text-right">Debe</th>
+                  <th className="px-4 py-3 font-medium text-right">Haber</th>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody>
                 {filasVisibles.map((m) => (
-                  <tr key={m.id} className="border-b border-border last:border-0 hover:bg-background transition-colors">
-                    <td className="px-4 py-3 text-muted whitespace-nowrap tabular-nums">
-                      {new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL')}
+                  <tr
+                    key={m.id}
+                    className={`hover:bg-background transition-colors ${
+                      m.esPrimera ? 'border-t border-border first:border-t-0' : ''
+                    }`}
+                  >
+                    <td className="px-4 py-2.5 text-muted whitespace-nowrap tabular-nums">
+                      {m.esPrimera ? new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL') : ''}
                     </td>
-                    <td className="px-4 py-3 text-muted tabular-nums">{m.n_comprobante || '—'}</td>
-                    <td className="px-4 py-3 text-ink">{m.detalle}</td>
-                    <td className="px-4 py-3 text-muted">{m.plan_cuentas?.nombre ?? '—'}</td>
-                    <td className="px-4 py-3 text-right text-success font-medium tabular-nums">
-                      {m.debe > 0 ? formatCLP(m.debe) : '—'}
+                    <td className="px-4 py-2.5 text-muted tabular-nums">{m.esPrimera ? m.n_comprobante || '—' : ''}</td>
+                    <td className="px-4 py-2.5 text-ink font-medium">{m.esPrimera ? m.detalle : ''}</td>
+                    <td className={`px-4 py-2.5 text-ink ${m.esHaber ? 'pl-9' : ''}`}>
+                      {m.plan_cuentas?.nombre ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-right text-danger font-medium tabular-nums">
-                      {m.haber > 0 ? formatCLP(m.haber) : '—'}
+                    <td className="px-4 py-2.5 text-right text-ink tabular-nums">
+                      {m.debe > 0 ? formatCLP(m.debe) : ''}
                     </td>
-                    <td className="px-4 py-3 text-right text-ink font-medium whitespace-nowrap tabular-nums">
-                      {formatCLP(m.saldoAcumulado)}
+                    <td className="px-4 py-2.5 text-right text-ink tabular-nums">
+                      {m.haber > 0 ? formatCLP(m.haber) : ''}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => handleDelete(m)}
-                        disabled={deletingId === m.id}
-                        className="text-muted hover:text-danger transition-colors
-                          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                        title={m.asiento_id ? 'Eliminar (incluye contrapartida)' : 'Eliminar'}
-                      >
-                        {deletingId === m.id ? (
-                          <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                        ) : (
-                          <Trash2 className="w-4 h-4" />
-                        )}
-                      </button>
+                    <td className="px-4 py-2.5 text-right">
+                      {m.esPrimera && (
+                        <button
+                          onClick={() => handleDelete(m)}
+                          disabled={deletingId === m.id}
+                          className="text-muted hover:text-danger transition-colors
+                            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                          title={m.asiento_id ? 'Eliminar asiento completo' : 'Eliminar'}
+                        >
+                          {deletingId === m.id ? (
+                            <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                          ) : (
+                            <Trash2 className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
