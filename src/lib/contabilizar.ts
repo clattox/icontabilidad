@@ -10,6 +10,12 @@ const CUENTAS_AUTO = {
   ivaCF: { nombres: ['iva credito fiscal', 'iva cf'], codigo: '113', nombre: 'IVA Crédito Fiscal', tipo: 'activo' },
   proveedores: { nombres: ['proveedores'], codigo: '301', nombre: 'Proveedores', tipo: 'pasivo' },
   ivaDF: { nombres: ['iva debito fiscal', 'iva df'], codigo: '302', nombre: 'IVA Débito Fiscal', tipo: 'pasivo' },
+  capital: {
+    nombres: ['capital y saldo inicial', 'capital'],
+    codigo: '303',
+    nombre: 'Capital y Saldo Inicial',
+    tipo: 'pasivo',
+  },
 } as const
 
 type ClaveCuenta = keyof typeof CUENTAS_AUTO
@@ -20,7 +26,8 @@ const norm = (s: string) =>
 /** Devuelve los ids de las cuentas automáticas, creando las que falten en el plan de la empresa. */
 async function asegurarCuentas(
   supabase: SupabaseClient,
-  empresaId: string
+  empresaId: string,
+  claves: ClaveCuenta[] = ['caja', 'banco', 'clientes', 'ivaCF', 'proveedores', 'ivaDF']
 ): Promise<Record<ClaveCuenta, string>> {
   const { data, error } = await supabase.from('plan_cuentas').select('*').eq('empresa_id', empresaId)
   if (error) throw error
@@ -28,7 +35,7 @@ async function asegurarCuentas(
   const codigosUsados = new Set(existentes.map((c) => c.codigo))
   const ids = {} as Record<ClaveCuenta, string>
 
-  for (const clave of Object.keys(CUENTAS_AUTO) as ClaveCuenta[]) {
+  for (const clave of claves) {
     const spec = CUENTAS_AUTO[clave]
     const encontrada = existentes.find(
       (c) => c.tipo === spec.tipo && (spec.nombres as readonly string[]).includes(norm(c.nombre))
@@ -158,3 +165,41 @@ export async function contabilizarPendientes(
     docs.filter((d) => !con.has(d.id))
   )
 }
+
+/**
+ * Registra (o reemplaza) el saldo inicial de Caja y Banco como un asiento de apertura:
+ * Debe Caja y/o Banco, Haber "Capital y Saldo Inicial". Fecha: 1 de enero del período.
+ */
+export async function guardarSaldoInicial(
+  supabase: SupabaseClient,
+  datos: { empresaId: string; periodoId: string; anio: number; caja: number; banco: number }
+): Promise<void> {
+  const { empresaId, periodoId, anio, caja, banco } = datos
+  const { error: errDel } = await supabase
+    .from('movimientos')
+    .delete()
+    .eq('periodo_id', periodoId)
+    .eq('detalle', DETALLE_SALDO_INICIAL)
+  if (errDel) throw errDel
+  if (caja <= 0 && banco <= 0) return
+
+  const c = await asegurarCuentas(supabase, empresaId, ['caja', 'banco', 'capital'])
+  const asientoId = crypto.randomUUID()
+  const comun = {
+    periodo_id: periodoId,
+    empresa_id: empresaId,
+    fecha: `${anio}-01-01`,
+    mes: 1,
+    n_comprobante: null,
+    detalle: DETALLE_SALDO_INICIAL,
+    asiento_id: asientoId,
+  }
+  const filas = []
+  if (caja > 0) filas.push({ ...comun, cuenta_id: c.caja, debe: caja, haber: 0 })
+  if (banco > 0) filas.push({ ...comun, cuenta_id: c.banco, debe: banco, haber: 0 })
+  filas.push({ ...comun, cuenta_id: c.capital, debe: 0, haber: caja + banco })
+  const { error } = await supabase.from('movimientos').insert(filas)
+  if (error) throw error
+}
+
+export const DETALLE_SALDO_INICIAL = 'Saldo inicial'

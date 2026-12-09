@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { formatCLP, mensajeErrorGuardado } from '@/lib/utils'
 import { Plus, Trash2, Loader2, TrendingUp, TrendingDown, Wallet, X } from 'lucide-react'
+import SaldoInicial from '@/components/caja/SaldoInicial'
 import ExportButtons from '@/components/ExportButtons'
 import type { PlanCuenta, Movimiento } from '@/types'
 
@@ -29,6 +30,7 @@ export default function CajaAmericano({
 }: Props) {
   const router = useRouter()
   const [showForm, setShowForm] = useState(false)
+  const [showSaldo, setShowSaldo] = useState(false)
   const [loading, setLoading] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -72,6 +74,19 @@ export default function CajaAmericano({
       cuentas.filter((c) => c.tipo === 'activo' && /^(caja|banco)/.test(norm(c.nombre))).map((c) => c.id)
     )
   }, [cuentas])
+
+  const saldoInicialActual = useMemo(() => {
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+    let caja = 0
+    let banco = 0
+    for (const m of movimientos) {
+      if (m.detalle !== 'Saldo inicial' || !m.asiento_id || !(m.debe > 0)) continue
+      const nombre = norm(m.plan_cuentas?.nombre ?? '')
+      if (nombre.startsWith('caja')) caja += m.debe
+      else if (nombre.startsWith('banco')) banco += m.debe
+    }
+    return { caja, banco }
+  }, [movimientos])
 
   const { filas, sinCaja } = useMemo(() => {
     let saldo = 0
@@ -251,16 +266,36 @@ export default function CajaAmericano({
       {/* Header + botón agregar */}
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-semibold text-ink">Movimientos</h2>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 bg-brand hover:bg-brand-hover active:bg-brand-hover
-            text-white px-4 py-2 rounded-control text-sm font-medium transition-colors
-            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-        >
-          {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          {showForm ? 'Cancelar' : 'Nuevo movimiento'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setShowSaldo((v) => !v)}
+            className="rounded-control border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-background transition-colors
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            {saldoInicialActual.caja + saldoInicialActual.banco > 0 ? 'Editar saldo inicial' : 'Saldo inicial'}
+          </button>
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="flex items-center gap-2 bg-brand hover:bg-brand-hover active:bg-brand-hover
+              text-white px-4 py-2 rounded-control text-sm font-medium transition-colors
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            {showForm ? 'Cancelar' : 'Nuevo movimiento'}
+          </button>
+        </div>
       </div>
+
+      {showSaldo && (
+        <SaldoInicial
+          empresaId={empresaId}
+          periodoId={periodoId}
+          anio={anio}
+          cajaActual={saldoInicialActual.caja}
+          bancoActual={saldoInicialActual.banco}
+          onCerrar={() => setShowSaldo(false)}
+        />
+      )}
 
       {/* Formulario */}
       {showForm && (
