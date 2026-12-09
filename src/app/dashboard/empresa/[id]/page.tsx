@@ -94,12 +94,12 @@ export default async function EmpresaPage({
       {/* Breadcrumb */}
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-sm text-muted
-          hover:text-ink transition-colors mb-6
+        className="inline-flex items-center gap-2 rounded-control border border-border bg-surface px-3 py-1.5
+          text-sm font-medium text-ink shadow-sm hover:bg-background hover:shadow transition mb-6
           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
         <ArrowLeft className="w-4 h-4" />
-        Mis Empresas
+        Volver a Mis Empresas
       </Link>
 
       {/* Header empresa */}

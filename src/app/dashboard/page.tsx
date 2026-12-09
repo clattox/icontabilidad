@@ -133,16 +133,16 @@ export default async function DashboardPage() {
           </Link>
         </div>
       ) : (
-        <div className="bg-surface rounded-card border border-border divide-y divide-border">
+        <div className="space-y-3">
           {empresas.map((empresa: Empresa) => {
             const kpi = kpisPorEmpresa.get(empresa.id)
             return (
               <Link
                 key={empresa.id}
                 href={`/dashboard/empresa/${empresa.id}`}
-                className="flex items-center justify-between px-5 py-4 first:rounded-t-card last:rounded-b-card
-                  hover:bg-background active:bg-border/30 transition-colors group
-                  focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                className="flex items-center justify-between gap-4 px-5 py-4 bg-surface rounded-card border border-border
+                  shadow-sm hover:shadow-md hover:border-brand/40 active:bg-border/30 transition group
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{empresa.razon_social}</p>
@@ -181,7 +181,11 @@ export default async function DashboardPage() {
                       </div>
                     </>
                   )}
-                  <ChevronRight className="w-5 h-5 text-muted group-hover:text-brand transition-colors" />
+                  <span className="inline-flex items-center gap-1.5 rounded-control bg-brand px-3 py-1.5 text-sm font-medium text-white
+                    group-hover:bg-brand-hover transition-colors">
+                    Entrar
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
                 </div>
               </Link>
             )
