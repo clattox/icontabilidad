@@ -19,7 +19,7 @@ const ITEMS = [
 /**
  * Franja fina con valores de referencia (solo informativos): UF, UTM, dólar, euro e IVA vigente.
  * Si la fuente no responde, muestra el último valor guardado con su fecha.
- * En pantallas angostas se desliza de lado (con teclado: Tab y flechas).
+ * Centrada; en pantallas angostas se desliza de lado (con teclado: Tab y flechas).
  */
 export default function BarraIndicadores({
   indicadores,
@@ -38,7 +38,7 @@ export default function BarraIndicadores({
           role="region"
           aria-label="Indicadores económicos de referencia"
           tabIndex={0}
-          className="flex gap-x-6 overflow-x-auto py-2 text-sm whitespace-nowrap
+          className="flex gap-x-6 overflow-x-auto py-2 text-sm whitespace-nowrap [&>:first-child]:ml-auto [&>:last-child]:mr-auto
             focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-focus)]"
         >
           {ITEMS.map(({ codigo, nombre, decimales }) => {
