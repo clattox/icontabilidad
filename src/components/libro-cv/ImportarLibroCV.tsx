@@ -29,17 +29,19 @@ export default function ImportarLibroCV({
   periodoId,
   anio,
   cuentas,
+  modoInicial = 'detallado',
 }: {
   empresaId: string
   periodoId: string
   anio: number
   cuentas: PlanCuenta[]
+  modoInicial?: ModoImportacion
 }) {
   const router = useRouter()
   const supabase = createClient()
 
   const [paso, setPaso] = useState<Paso>('subir')
-  const [modo, setModo] = useState<ModoImportacion>('detallado')
+  const [modo, setModo] = useState<ModoImportacion>(modoInicial)
   const [archivo, setArchivo] = useState<File | null>(null)
   const [hojas, setHojas] = useState<string[]>([])
   const [hojaSeleccionada, setHojaSeleccionada] = useState('')
@@ -185,7 +187,9 @@ export default function ImportarLibroCV({
       {paso === 'subir' && (
         <div className="rounded-card border border-dashed border-border bg-surface p-8 text-center">
           <Upload className="mx-auto mb-3 h-8 w-8 text-muted" />
-          <p className="mb-1 font-medium text-ink">Sube tu planilla de Compras y Ventas</p>
+          <p className="mb-1 font-medium text-ink">
+            {modo === 'resumenVentasSII' ? 'Sube el resumen de Ventas del SII' : 'Sube el detalle de Compras del SII (o tu planilla)'}
+          </p>
 
           <div className="mx-auto mb-4 max-w-md text-left">
             <label className="mb-1 block text-sm font-medium text-ink">Tipo de archivo</label>
@@ -195,8 +199,8 @@ export default function ImportarLibroCV({
               className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
                 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <option value="detallado">Planilla detallada (una fila por documento)</option>
-              <option value="resumenVentasSII">Resumen mensual de Ventas del SII (totales por tipo de documento)</option>
+              <option value="detallado">Compras: detalle del SII o planilla (una fila por documento)</option>
+              <option value="resumenVentasSII">Ventas: resumen mensual del SII (totales por tipo de documento)</option>
             </select>
           </div>
 

@@ -74,7 +74,7 @@ export default async function LibroCVPage({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {periodos && periodos.length > 1 && (
             <div className="flex gap-1.5">
               {(periodos as Periodo[]).map((p) => (
@@ -94,13 +94,22 @@ export default async function LibroCVPage({
             </div>
           )}
           <Link
-            href={`/dashboard/empresa/${id}/libro-cv/importar?periodo=${periodoActivo.anio}`}
+            href={`/dashboard/empresa/${id}/libro-cv/importar?periodo=${periodoActivo.anio}&tipo=compras`}
             className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
               hover:bg-background active:bg-border/30 transition-colors
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             <Upload className="h-3.5 w-3.5" />
-            Importar archivos del SII (compras y ventas)
+            Importar compras del SII
+          </Link>
+          <Link
+            href={`/dashboard/empresa/${id}/libro-cv/importar?periodo=${periodoActivo.anio}&tipo=ventas`}
+            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
+              hover:bg-background active:bg-border/30 transition-colors
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Importar ventas del SII
           </Link>
         </div>
       </div>

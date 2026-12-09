@@ -10,10 +10,10 @@ export default async function ImportarLibroCVPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ periodo?: string }>
+  searchParams: Promise<{ periodo?: string; tipo?: string }>
 }) {
   const { id } = await params
-  const { periodo } = await searchParams
+  const { periodo, tipo } = await searchParams
   const supabase = await createClient()
 
   const { data: empresa } = await supabase
@@ -93,6 +93,7 @@ export default async function ImportarLibroCVPage({
         periodoId={periodoActivo.id}
         anio={periodoActivo.anio}
         cuentas={(cuentas as PlanCuenta[] | null) ?? []}
+        modoInicial={tipo === 'ventas' ? 'resumenVentasSII' : 'detallado'}
       />
     </div>
   )
