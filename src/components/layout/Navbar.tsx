@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Calculator, LogOut, Building2, ChevronDown } from 'lucide-react'
+import { Calculator, LogOut, Building2, ChevronDown, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { ADMIN_EMAIL } from '@/lib/admin-email'
 import type { Perfil } from '@/types'
 
 const PLAN_LABEL: Record<string, string> = {
@@ -46,6 +47,17 @@ export default function Navbar({ perfil }: { perfil: Perfil | null }) {
               <Building2 className="w-4 h-4" />
               Mis Empresas
             </Link>
+            {perfil?.email.toLowerCase() === ADMIN_EMAIL && (
+              <Link
+                href="/dashboard/admin"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-control text-sm
+                  text-muted hover:text-ink hover:bg-background active:bg-border/40 transition-colors
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                Superusuario
+              </Link>
+            )}
           </div>
 
           {/* Usuario */}
