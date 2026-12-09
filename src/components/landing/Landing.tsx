@@ -47,7 +47,7 @@ export default function Landing() {
 
       <main>
         <section
-          className={`${CONTENEDOR} grid items-center gap-12 py-12 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,700px)] lg:gap-16 lg:py-14`}
+          className={`${CONTENEDOR} grid items-center gap-12 py-12 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-16 lg:py-14`}
         >
           <div className="min-w-0">
             <h1 className="min-w-0 text-4xl font-semibold leading-[1.05] text-ink sm:text-5xl lg:text-[3.25rem] [overflow-wrap:break-word]">
@@ -66,14 +66,14 @@ export default function Landing() {
             </div>
           </div>
 
-          <div className="w-full max-w-[400px] justify-self-center sm:max-w-[520px] lg:max-w-[700px] lg:justify-self-end">
+          <div className="w-full max-w-[400px] justify-self-center sm:max-w-[460px] lg:max-w-[500px] lg:justify-self-end">
             <Image
               src="/nubi.png"
               alt="Nubi, la nube con anteojos de iContabilidad, junto a una calculadora y un documento con gráfico de barras"
               width={1000}
               height={661}
               priority
-              sizes="(min-width: 1024px) 700px, (min-width: 640px) 520px, 80vw"
+              sizes="(min-width: 1024px) 500px, (min-width: 640px) 460px, 80vw"
               className="h-auto w-full"
             />
           </div>

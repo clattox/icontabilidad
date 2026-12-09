@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Calculator, Loader2 } from 'lucide-react'
+import Image from 'next/image'
+import { Loader2 } from 'lucide-react'
 
 export default function ActualizarPasswordPage() {
   const router = useRouter()
@@ -57,9 +58,14 @@ export default function ActualizarPasswordPage() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-blue-600 rounded-2xl mb-4">
-            <Calculator className="w-8 h-8 text-white" />
-          </div>
+          <Image
+            src="/nubi.png"
+            alt="Nubi, la mascota de iContabilidad"
+            width={160}
+            height={106}
+            priority
+            className="mx-auto mb-3 block h-auto w-36"
+          />
           <h1 className="text-2xl font-bold text-gray-900">iContabilidad</h1>
           <p className="text-gray-500 mt-1 text-sm">Actualizar contraseña</p>
         </div>

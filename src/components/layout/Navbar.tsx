@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Calculator, LogOut, Building2, ChevronDown, ShieldCheck, Lock } from 'lucide-react'
+import { LogOut, Building2, ChevronDown, ShieldCheck, Lock } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ADMIN_EMAIL } from '@/lib/admin-email'
 import type { Perfil } from '@/types'
@@ -30,9 +31,7 @@ export default function Navbar({ perfil }: { perfil: Perfil | null }) {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-brand rounded-control flex items-center justify-center">
-              <Calculator className="w-4.5 h-4.5 text-white" />
-            </div>
+            <Image src="/nubi.png" alt="" width={48} height={32} className="h-8 w-auto" />
             <span className="font-semibold text-ink tracking-tight">iContabilidad</span>
           </Link>
 
