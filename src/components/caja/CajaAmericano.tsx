@@ -63,30 +63,53 @@ export default function CajaAmericano({
     return lista
   }, [movimientos])
 
-  const filas = useMemo(() => {
-    let saldo = 0
-    return grupos.flatMap((g) =>
-      g.filas.map((m) => {
-        saldo += (m.debe || 0) - (m.haber || 0)
-        return { ...m, saldoAcumulado: saldo }
-      })
+  // La Caja Americano muestra solo el movimiento de plata: los asientos que tocan una cuenta de Caja o Banco.
+  // Las compras y ventas a crédito (Proveedores / Clientes) no mueven plata y se ven en el Diario.
+  // Los movimientos antiguos de una sola pata se muestran tal cual (Debe = ingreso, Haber = egreso).
+  const idsDinero = useMemo(() => {
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+    return new Set(
+      cuentas.filter((c) => c.tipo === 'activo' && /^(caja|banco)/.test(norm(c.nombre))).map((c) => c.id)
     )
-  }, [grupos])
+  }, [cuentas])
+
+  const { filas, sinCaja } = useMemo(() => {
+    let saldo = 0
+    let omitidos = 0
+    const filas = grupos.flatMap((g) => {
+      const base = g.filas[0]
+      const esAntiguo = !base.asiento_id
+      const patas = esAntiguo ? g.filas : g.filas.filter((m) => idsDinero.has(m.cuenta_id))
+      if (patas.length === 0) {
+        omitidos++
+        return []
+      }
+      const ingreso = patas.reduce((acc, m) => acc + (m.debe || 0), 0)
+      const egreso = patas.reduce((acc, m) => acc + (m.haber || 0), 0)
+      saldo += ingreso - egreso
+      const otras = esAntiguo ? [] : g.filas.filter((m) => !idsDinero.has(m.cuenta_id))
+      const nombres = [...new Set(otras.map((m) => m.plan_cuentas?.nombre ?? ''))].filter(Boolean)
+      const principales = nombres.filter((n) => !/^iva/i.test(n))
+      const conIva = nombres.length > principales.length
+      const cuenta = esAntiguo
+        ? (base.plan_cuentas?.nombre ?? '—')
+        : (principales.join(', ') || nombres.join(', ') || '—') + (conIva && principales.length ? ' + IVA' : '')
+      const medio = esAntiguo
+        ? ''
+        : [...new Set(patas.map((m) => m.plan_cuentas?.nombre ?? ''))].filter(Boolean).join(', ')
+      return [{ base, cuenta, medio, ingreso, egreso, saldoAcumulado: saldo }]
+    })
+    return { filas, sinCaja: omitidos }
+  }, [grupos, idsDinero])
 
   const totales = useMemo(() => {
-    const ingresos = movimientos.reduce((acc, m) => acc + (m.debe || 0), 0)
-    const egresos = movimientos.reduce((acc, m) => acc + (m.haber || 0), 0)
+    const ingresos = filas.reduce((acc, f) => acc + f.ingreso, 0)
+    const egresos = filas.reduce((acc, f) => acc + f.egreso, 0)
     return { ingresos, egresos, saldo: ingresos - egresos }
-  }, [movimientos])
+  }, [filas])
 
   // Mostrar más reciente primero en la tabla
-  // (se invierte el orden de los asientos, no el de las filas dentro de cada asiento)
-  const filasVisibles = useMemo(() => {
-    const porClave = new Map(filas.map((f) => [f.id, f]))
-    return [...grupos]
-      .reverse()
-      .flatMap((g) => g.filas.map((m, i) => ({ ...porClave.get(m.id)!, esPrimera: i === 0, esHaber: (m.haber || 0) > 0 && !(m.debe || 0) })))
-  }, [grupos, filas])
+  const filasVisibles = useMemo(() => [...filas].reverse(), [filas])
 
   function resetForm() {
     setForm({
@@ -185,14 +208,16 @@ export default function CajaAmericano({
             filename={`caja-americano-${empresaNombre}-${anio}`}
             sheetName="Caja Americano"
             data={[
-              ['Fecha', 'N° Comp.', 'Detalle', 'Cuenta', 'Debe', 'Haber'],
-              ...filas.map((m) => [
-                new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL'),
-                m.n_comprobante || '',
-                m.detalle,
-                m.plan_cuentas ? `${m.plan_cuentas.codigo} · ${m.plan_cuentas.nombre}` : '',
-                m.debe || 0,
-                m.haber || 0,
+              ['Fecha', 'N° Comp.', 'Detalle', 'Cuenta', 'Medio', 'Ingreso', 'Egreso', 'Saldo'],
+              ...filas.map((f) => [
+                new Date(f.base.fecha + 'T00:00:00').toLocaleDateString('es-CL'),
+                f.base.n_comprobante || '',
+                f.base.detalle,
+                f.cuenta,
+                f.medio,
+                f.ingreso,
+                f.egreso,
+                f.saldoAcumulado,
               ]),
             ]}
           />
@@ -203,26 +228,23 @@ export default function CajaAmericano({
         <div className="bg-surface border border-border rounded-card p-5">
           <div className="flex items-center gap-2 text-muted mb-1">
             <TrendingUp className="w-4 h-4" />
-            <span className="text-xs font-medium">Total Debe</span>
+            <span className="text-xs font-medium">Ingresos</span>
           </div>
           <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.ingresos)}</p>
         </div>
         <div className="bg-surface border border-border rounded-card p-5">
           <div className="flex items-center gap-2 text-muted mb-1">
             <TrendingDown className="w-4 h-4" />
-            <span className="text-xs font-medium">Total Haber</span>
+            <span className="text-xs font-medium">Egresos</span>
           </div>
           <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.egresos)}</p>
         </div>
         <div className="bg-surface border border-border rounded-card p-5">
           <div className="flex items-center gap-2 text-muted mb-1">
             <Wallet className="w-4 h-4" />
-            <span className="text-xs font-medium">Diferencia (Debe − Haber)</span>
+            <span className="text-xs font-medium">Saldo en Caja y Banco</span>
           </div>
           <p className="text-xl font-semibold text-ink tabular-nums">{formatCLP(totales.saldo)}</p>
-          <p className={`text-xs mt-1 ${totales.saldo === 0 ? 'text-success' : 'text-danger'}`}>
-            {totales.saldo === 0 ? 'Cuadrado' : 'Descuadrado: revisa los asientos'}
-          </p>
         </div>
       </div>
 
@@ -246,6 +268,10 @@ export default function CajaAmericano({
           onSubmit={handleSubmit}
           className="bg-surface border border-border rounded-card p-5 mb-6 space-y-4"
         >
+          <p className="text-xs text-muted">
+            Registra una transacción con dos cuentas: la que aumenta (Debe) y la que disminuye (Haber), por el mismo
+            monto. Para que aparezca en esta Caja, una de las dos debe ser Caja o Banco; si no, la verás en el Diario.
+          </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-muted mb-1.5">Fecha</label>
@@ -377,49 +403,46 @@ export default function CajaAmericano({
                   <th className="px-4 py-3 font-medium">N°</th>
                   <th className="px-4 py-3 font-medium">Detalle</th>
                   <th className="px-4 py-3 font-medium">Cuenta</th>
-                  <th className="px-4 py-3 font-medium text-right">Debe</th>
-                  <th className="px-4 py-3 font-medium text-right">Haber</th>
+                  <th className="px-4 py-3 font-medium">Medio</th>
+                  <th className="px-4 py-3 font-medium text-right">Ingreso</th>
+                  <th className="px-4 py-3 font-medium text-right">Egreso</th>
+                  <th className="px-4 py-3 font-medium text-right">Saldo</th>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody>
-                {filasVisibles.map((m) => (
-                  <tr
-                    key={m.id}
-                    className={`hover:bg-background transition-colors ${
-                      m.esPrimera ? 'border-t border-border first:border-t-0' : ''
-                    }`}
-                  >
-                    <td className="px-4 py-2.5 text-muted whitespace-nowrap tabular-nums">
-                      {m.esPrimera ? new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-CL') : ''}
+                {filasVisibles.map((f) => (
+                  <tr key={f.base.id} className="border-b border-border last:border-0 hover:bg-background transition-colors">
+                    <td className="px-4 py-3 text-muted whitespace-nowrap tabular-nums">
+                      {new Date(f.base.fecha + 'T00:00:00').toLocaleDateString('es-CL')}
                     </td>
-                    <td className="px-4 py-2.5 text-muted tabular-nums">{m.esPrimera ? m.n_comprobante || '—' : ''}</td>
-                    <td className="px-4 py-2.5 text-ink font-medium">{m.esPrimera ? m.detalle : ''}</td>
-                    <td className={`px-4 py-2.5 text-ink ${m.esHaber ? 'pl-9' : ''}`}>
-                      {m.plan_cuentas?.nombre ?? '—'}
+                    <td className="px-4 py-3 text-muted tabular-nums">{f.base.n_comprobante || '—'}</td>
+                    <td className="px-4 py-3 text-ink">{f.base.detalle}</td>
+                    <td className="px-4 py-3 text-muted">{f.cuenta}</td>
+                    <td className="px-4 py-3 text-muted">{f.medio || '—'}</td>
+                    <td className="px-4 py-3 text-right text-success font-medium tabular-nums">
+                      {f.ingreso > 0 ? formatCLP(f.ingreso) : '—'}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-ink tabular-nums">
-                      {m.debe > 0 ? formatCLP(m.debe) : ''}
+                    <td className="px-4 py-3 text-right text-danger font-medium tabular-nums">
+                      {f.egreso > 0 ? formatCLP(f.egreso) : '—'}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-ink tabular-nums">
-                      {m.haber > 0 ? formatCLP(m.haber) : ''}
+                    <td className="px-4 py-3 text-right text-ink font-medium whitespace-nowrap tabular-nums">
+                      {formatCLP(f.saldoAcumulado)}
                     </td>
-                    <td className="px-4 py-2.5 text-right">
-                      {m.esPrimera && (
-                        <button
-                          onClick={() => handleDelete(m)}
-                          disabled={deletingId === m.id}
-                          className="text-muted hover:text-danger transition-colors
-                            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                          title={m.asiento_id ? 'Eliminar asiento completo' : 'Eliminar'}
-                        >
-                          {deletingId === m.id ? (
-                            <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                          ) : (
-                            <Trash2 className="w-4 h-4" />
-                          )}
-                        </button>
-                      )}
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => handleDelete(f.base)}
+                        disabled={deletingId === f.base.id}
+                        className="text-muted hover:text-danger transition-colors
+                          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                        title={f.base.asiento_id ? 'Eliminar asiento completo' : 'Eliminar'}
+                      >
+                        {deletingId === f.base.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -428,6 +451,11 @@ export default function CajaAmericano({
           </div>
         )}
       </div>
+      <p className="mt-3 text-xs text-muted">
+        Aquí ves solo el movimiento de plata (Caja y Banco).
+        {sinCaja > 0 &&
+          ` Hay ${sinCaja} asiento${sinCaja === 1 ? '' : 's'} sin movimiento de plata (por ejemplo compras o ventas a crédito): los ves completos en el Diario.`}
+      </p>
     </div>
   )
 }
