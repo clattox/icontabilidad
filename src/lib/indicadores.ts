@@ -26,6 +26,8 @@ export interface ValorIndicador {
   valor: number
   manual: boolean
   fuente: string | null
+  /** Valor del dato guardado inmediatamente anterior (para mostrar si sube o baja). */
+  anterior: { fecha: string; valor: number } | null
 }
 
 export type Indicadores = Record<CodigoIndicador, ValorIndicador | null> & {
@@ -48,7 +50,7 @@ let ultimoIntento = 0
 const ESPERA_MS = 10 * 60 * 1000
 
 type Admin = ReturnType<typeof createAdminClient>
-type Dato = { fecha: string; valor: number }
+type Dato = { fecha: string; valor: number; previo?: { fecha: string; valor: number } }
 
 async function leerGuardados(admin: Admin): Promise<Record<CodigoIndicador, ValorIndicador | null>> {
   const filas = await Promise.all(
@@ -58,14 +60,23 @@ async function leerGuardados(admin: Admin): Promise<Record<CodigoIndicador, Valo
         .select('fecha, valor, manual, fuente')
         .eq('codigo', codigo)
         .order('fecha', { ascending: false })
-        .limit(1)
-        .maybeSingle()
+        .limit(2)
     )
   )
   const salida = {} as Record<CodigoIndicador, ValorIndicador | null>
   CODIGOS.forEach((codigo, i) => {
-    const d = filas[i].data as { fecha: string; valor: number | string; manual: boolean; fuente: string | null } | null
-    salida[codigo] = d ? { fecha: d.fecha, valor: Number(d.valor), manual: d.manual, fuente: d.fuente ?? null } : null
+    const lista = (filas[i].data ?? []) as { fecha: string; valor: number | string; manual: boolean; fuente: string | null }[]
+    const d = lista[0]
+    const p = lista[1]
+    salida[codigo] = d
+      ? {
+          fecha: d.fecha,
+          valor: Number(d.valor),
+          manual: d.manual,
+          fuente: d.fuente ?? null,
+          anterior: p ? { fecha: p.fecha, valor: Number(p.valor) } : null,
+        }
+      : null
   })
   return salida
 }
@@ -89,12 +100,12 @@ async function desdeFindic(codigo: CodigoIndicador, hoy: string): Promise<Dato |
     const res = await fetch(`${URL_FINDIC}/${codigo}`, { signal: AbortSignal.timeout(4000), cache: 'no-store' })
     if (!res.ok) return null
     const json = (await res.json()) as { serie?: { fecha?: unknown; valor?: unknown }[] }
-    let mejor: Dato | null = null
-    for (const item of json.serie ?? []) {
-      const d = datoValido(item.fecha, item.valor)
-      if (d && d.fecha <= hoy && (!mejor || d.fecha > mejor.fecha)) mejor = d
-    }
-    return mejor
+    const datos = (json.serie ?? [])
+      .map((item) => datoValido(item.fecha, item.valor))
+      .filter((d): d is { fecha: string; valor: number } => d != null && d.fecha <= hoy)
+      .sort((a, b) => (a.fecha < b.fecha ? 1 : -1))
+    if (datos.length === 0) return null
+    return { ...datos[0], previo: datos[1] }
   } catch {
     return null
   }
@@ -141,20 +152,24 @@ async function consultarYGuardar(admin: Admin, hoy: string): Promise<string | nu
   for (const codigo of CODIGOS) {
     const d = obtenidos[codigo]
     if (!d) continue
-    const { data: existente } = await admin
-      .from('indicadores')
-      .select('manual')
-      .eq('codigo', codigo)
-      .eq('fecha', d.fecha)
-      .maybeSingle()
-    if (existente?.manual) continue // un valor corregido a mano no se pisa
-    const { error } = await admin
-      .from('indicadores')
-      .upsert(
-        { codigo, fecha: d.fecha, valor: d.valor, manual: false, fuente: d.fuente, updated_at: new Date().toISOString() },
-        { onConflict: 'codigo,fecha' }
-      )
-    if (error) errorGuardado = `No se pudo guardar ${codigo.toUpperCase()}: ${error.message}`
+    // Se guarda también el dato anterior (si la fuente lo trae) para poder mostrar si sube o baja.
+    const filas = [{ fecha: d.fecha, valor: d.valor }, ...(d.previo ? [d.previo] : [])]
+    for (const f of filas) {
+      const { data: existente } = await admin
+        .from('indicadores')
+        .select('manual')
+        .eq('codigo', codigo)
+        .eq('fecha', f.fecha)
+        .maybeSingle()
+      if (existente?.manual) continue // un valor corregido a mano no se pisa
+      const { error } = await admin
+        .from('indicadores')
+        .upsert(
+          { codigo, fecha: f.fecha, valor: f.valor, manual: false, fuente: d.fuente, updated_at: new Date().toISOString() },
+          { onConflict: 'codigo,fecha' }
+        )
+      if (error) errorGuardado = `No se pudo guardar ${codigo.toUpperCase()}: ${error.message}`
+    }
   }
 
   if (errorGuardado) return errorGuardado

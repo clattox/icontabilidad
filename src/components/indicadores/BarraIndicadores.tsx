@@ -44,6 +44,7 @@ export default function BarraIndicadores({
           {ITEMS.map(({ codigo, nombre, decimales }) => {
             const v = indicadores[codigo]
             if (!v) return null
+            const dif = v.anterior ? Math.round((v.valor - v.anterior.valor) * 100) / 100 : null
             return (
               <span key={codigo} className="flex items-baseline gap-1.5">
                 <span className="text-muted">{nombre}</span>
@@ -51,6 +52,19 @@ export default function BarraIndicadores({
                   ${formato(v.valor, decimales)}
                   <span className="ml-1 font-normal text-muted">({fechaCorta(v.fecha)})</span>
                 </span>
+                {dif != null && v.anterior && (
+                  <span
+                    className={`tabular-nums text-xs ${dif > 0 ? 'text-success' : dif < 0 ? 'text-danger' : 'text-muted'}`}
+                    title={`${dif > 0 ? 'Subió' : dif < 0 ? 'Bajó' : 'Sin cambio'} ${
+                      dif === 0 ? '' : `$${formato(Math.abs(dif), decimales)} `
+                    }respecto al ${fechaCorta(v.anterior.fecha)}`}
+                  >
+                    <span aria-hidden="true">{dif > 0 ? '▲' : dif < 0 ? '▼' : '–'}</span>
+                    <span className="sr-only">
+                      {dif > 0 ? 'Sube' : dif < 0 ? 'Baja' : 'Sin cambio'} respecto al {fechaCorta(v.anterior.fecha)}
+                    </span>
+                  </span>
+                )}
               </span>
             )
           })}
