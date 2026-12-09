@@ -59,6 +59,13 @@ export default function LibroComprasVentas({
   const sinCuenta = documentos.filter((d) => !d.cuenta_id || !d.forma_pago).length
 
   async function contabilizar() {
+    if (
+      !confirm(
+        'Se generará el asiento contable de los documentos que aún no lo tienen (solo los que ya tienen cuenta y forma de pago). ' +
+          'Los documentos que ya están contabilizados no se tocan.\n\n¿Continuar?'
+      )
+    )
+      return
     setContabilizando(true)
     setAvisoConta(null)
     try {
@@ -675,6 +682,11 @@ function FormDocumento({
           Cancelar
         </button>
       </div>
+      <p className="text-xs text-muted">
+        {editando
+          ? 'Al guardar los cambios se rehace el asiento contable de este documento en Caja, Diario, Mayor y Balance, y se actualiza el IVA del F29.'
+          : 'Al guardar, el documento se suma al IVA del F29 y se genera su asiento contable en Caja, Diario, Mayor y Balance.'}
+      </p>
       {error && <p className="text-xs text-danger">{error}</p>}
     </form>
   )

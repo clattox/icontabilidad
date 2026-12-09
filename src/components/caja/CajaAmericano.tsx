@@ -159,7 +159,11 @@ export default function CajaAmericano({
   async function handleDelete(m: MovimientoConCuenta) {
     const esAsiento = Boolean(m.asiento_id)
     const mensaje = esAsiento
-      ? '¿Eliminar este movimiento? Se eliminará también su contrapartida (la otra cuenta del mismo asiento). Esta acción no se puede deshacer.'
+      ? `¿Eliminar el asiento "${m.detalle}"?\n\nSe borran todas sus filas (gasto o ingreso, IVA y contrapartida). ` +
+        (m.documento_cv_id
+          ? 'El documento NO se borra del Libro de Compras y Ventas: quedará sin asiento y el IVA seguirá contando en el F29. Para volver a generarlo usa "Contabilizar documentos" en el Libro.\n\n'
+          : '\n') +
+        'Esta acción no se puede deshacer.'
       : '¿Eliminar este movimiento? Esta acción no se puede deshacer.'
     if (!confirm(mensaje)) return
     setDeletingId(m.id)

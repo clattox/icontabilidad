@@ -14,7 +14,7 @@ import {
 } from '@/lib/excelImportCV'
 import { TIPOS_DOC, FORMAS_PAGO } from '@/lib/iva'
 import type { DocumentoCV, FormaPago, PlanCuenta } from '@/types'
-import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle, Info } from 'lucide-react'
 
 type Paso = 'subir' | 'revisar' | 'importando' | 'listo'
 type ModoImportacion = 'detallado' | 'resumenVentasSII'
@@ -129,10 +129,44 @@ export default function ImportarLibroCV({
     )
   }
 
+  /** Cuenta cuántas filas a importar ya existen en el período (para avisar antes de duplicar). */
+  async function contarRepetidos(): Promise<number> {
+    const { data } = await supabase
+      .from('documentos_cv')
+      .select('tipo, tipo_doc, folio, rut_contraparte, fecha, total, razon_social_contraparte')
+      .eq('periodo_id', periodoId)
+    const existentes = new Set(
+      (data ?? []).map((d) =>
+        d.folio
+          ? `${d.tipo}|${d.tipo_doc}|${d.folio}|${d.rut_contraparte ?? ''}`
+          : `${d.tipo}|${d.tipo_doc}|${d.fecha}|${d.total}|${d.razon_social_contraparte ?? ''}`
+      )
+    )
+    return filasValidas.filter((f) =>
+      existentes.has(
+        f.folio
+          ? `${f.tipo}|${f.tipoDoc}|${f.folio}|${f.rut ?? ''}`
+          : `${f.tipo}|${f.tipoDoc}|${f.fecha}|${f.total}|${f.razonSocial ?? ''}`
+      )
+    ).length
+  }
+
   async function confirmarImportacion() {
     if (!resultado) return
     setCargando(true)
     setError(null)
+    const repetidos = await contarRepetidos()
+    if (repetidos > 0) {
+      const sigue = confirm(
+        `${repetidos} de estos documentos parecen ya estar en el Libro de Compras y Ventas (mismo tipo, folio y RUT, o mismo monto y fecha en los resúmenes).\n\n` +
+          'Si importas igual, quedarán duplicados y el IVA y los asientos se contarán dos veces.\n\n' +
+          '¿Quieres importar de todas formas?'
+      )
+      if (!sigue) {
+        setCargando(false)
+        return
+      }
+    }
     setPaso('importando')
     try {
       const aInsertar = filasValidas.map((f) => ({
@@ -425,6 +459,16 @@ export default function ImportarLibroCV({
             </div>
           </div>
 
+          <div className="flex items-start gap-2 rounded-card border border-border bg-background p-4 text-sm text-muted">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Al importar, estos documentos se guardan en el Libro de Compras y Ventas y se genera automáticamente
+              el asiento contable de cada uno: el gasto o ingreso que elegiste, el IVA y la forma de pago. Esos
+              asientos aparecen en Caja, Diario, Mayor y Balance. Si te equivocas, puedes corregir cada documento
+              desde el Libro (se rehace su asiento).
+            </span>
+          </div>
+
           <div className="flex gap-3">
             <button
               onClick={() => setPaso('subir')}
@@ -461,6 +505,10 @@ export default function ImportarLibroCV({
           <p className="font-medium text-ink">
             Se importaron {resumen.importados} documentos
             {resumen.omitidos > 0 && ` (${resumen.omitidos} omitidos)`}.
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            Ya están en el Libro de Compras y Ventas, con su asiento contable en Caja, Diario, Mayor y Balance.
+            Revisa el libro del mes para comprobar los montos.
           </p>
           <button
             onClick={() => {
