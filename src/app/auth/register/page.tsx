@@ -150,7 +150,7 @@ export default function RegisterPage() {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          Plan gratuito: hasta 2 empresas · Sin tarjeta de crédito
+          Prueba gratis por 30 días: hasta 3 empresas · Sin tarjeta de crédito
         </p>
       </div>
     </div>
