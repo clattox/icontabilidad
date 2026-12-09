@@ -44,6 +44,11 @@ export default async function LibroCVPage({
     .select('*')
     .eq('periodo_id', periodoActivo.id)
 
+  const { data: declarados } = await supabase
+    .from('f29_declarados')
+    .select('mes')
+    .eq('periodo_id', periodoActivo.id)
+
   const { data: cuentas } = await supabase
     .from('plan_cuentas')
     .select('*')
@@ -121,6 +126,7 @@ export default async function LibroCVPage({
         documentos={(documentos as DocumentoCV[]) ?? []}
         cuentas={(cuentas as PlanCuenta[] | null) ?? []}
         mesInicial={mesInicial}
+        mesesDeclarados={(declarados ?? []).map((d: { mes: number }) => d.mes)}
       />
     </div>
   )

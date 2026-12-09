@@ -30,12 +30,14 @@ export default function ImportarLibroCV({
   anio,
   cuentas,
   modoInicial = 'detallado',
+  mesesDeclarados = [],
 }: {
   empresaId: string
   periodoId: string
   anio: number
   cuentas: PlanCuenta[]
   modoInicial?: ModoImportacion
+  mesesDeclarados?: number[]
 }) {
   const router = useRouter()
   const supabase = createClient()
@@ -155,6 +157,19 @@ export default function ImportarLibroCV({
     if (!resultado) return
     setCargando(true)
     setError(null)
+    const mesesAfectados = [...new Set(filasValidas.map((f) => Number((f.fecha as string).split('-')[1])))].filter((m) =>
+      mesesDeclarados.includes(m)
+    )
+    if (mesesAfectados.length > 0) {
+      const ok = confirm(
+        `Estos documentos incluyen meses con el F29 ya declarado (mes ${mesesAfectados.join(', ')}).\n\n` +
+          'Importarlos cambia el IVA de esos meses y puede dejarlo distinto a lo que presentaste al SII.\n\n¿Quieres continuar de todas formas?'
+      )
+      if (!ok) {
+        setCargando(false)
+        return
+      }
+    }
     const repetidos = await contarRepetidos()
     if (repetidos > 0) {
       const sigue = confirm(

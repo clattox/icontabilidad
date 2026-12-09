@@ -170,3 +170,19 @@ export interface PagoCV {
   medio: 'efectivo' | 'transferencia' | 'tarjeta'
   created_at: string
 }
+
+export interface F29Declarado {
+  id: string
+  empresa_id: string
+  periodo_id: string
+  mes: number
+  declarado_at: string
+  base_imponible: number
+  debito_fiscal: number
+  credito_fiscal: number
+  remanente_anterior: number
+  iva_a_pagar: number
+  remanente_nuevo: number
+  ppm_tasa: number | null
+  ppm_monto: number
+}

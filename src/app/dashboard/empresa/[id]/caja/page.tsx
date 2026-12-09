@@ -39,6 +39,11 @@ export default async function CajaAmericanoPage({
 
   if (!periodoActivo) notFound()
 
+  const { data: declarados } = await supabase
+    .from('f29_declarados')
+    .select('mes')
+    .eq('periodo_id', periodoActivo.id)
+
   const [{ data: cuentas }, { data: movimientos }] = await Promise.all([
     supabase
       .from('plan_cuentas')
@@ -100,6 +105,7 @@ export default async function CajaAmericanoPage({
         movimientos={movimientos ?? []}
         empresaNombre={emp.razon_social}
         anio={periodoActivo.anio}
+        mesesDeclarados={(declarados ?? []).map((d: { mes: number }) => d.mes)}
       />
     </div>
   )

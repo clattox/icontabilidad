@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { formatCLP, mensajeErrorGuardado } from '@/lib/utils'
+import { formatCLP, MESES, mensajeErrorGuardado } from '@/lib/utils'
 import { Plus, Trash2, Loader2, TrendingUp, TrendingDown, Wallet, X } from 'lucide-react'
 import SaldoInicial from '@/components/caja/SaldoInicial'
 import ExportButtons from '@/components/ExportButtons'
@@ -18,6 +18,7 @@ interface Props {
   movimientos: MovimientoConCuenta[]
   empresaNombre: string
   anio: number
+  mesesDeclarados?: number[]
 }
 
 export default function CajaAmericano({
@@ -27,6 +28,7 @@ export default function CajaAmericano({
   movimientos,
   empresaNombre,
   anio,
+  mesesDeclarados = [],
 }: Props) {
   const router = useRouter()
   const [showForm, setShowForm] = useState(false)
@@ -142,6 +144,8 @@ export default function CajaAmericano({
     e.preventDefault()
     setError(null)
 
+    if (form.fecha && mesesDeclarados.includes(Number(form.fecha.split('-')[1])) && !confirm('Este mes tiene el F29 declarado. Cambiar datos de este mes puede dejar el IVA distinto a lo que presentaste al SII.\n\n¿Quieres continuar de todas formas?')) return
+
     const montoNum = Number(form.monto.replace(/[^0-9]/g, ''))
     if (!montoNum || montoNum <= 0) {
       setError('Ingresa un monto válido')
@@ -196,6 +200,7 @@ export default function CajaAmericano({
 
   async function handleDelete(m: MovimientoConCuenta) {
     const esAsiento = Boolean(m.asiento_id)
+    if (mesesDeclarados.includes(m.mes) && !confirm('Este mes tiene el F29 declarado. Cambiar datos de este mes puede dejar el IVA distinto a lo que presentaste al SII.\n\n¿Quieres continuar de todas formas?')) return
     const mensaje = esAsiento
       ? `¿Eliminar el asiento "${m.detalle}"?\n\nSe borran todas sus filas (gasto o ingreso, IVA y contrapartida). ` +
         (m.documento_cv_id
@@ -238,6 +243,13 @@ export default function CajaAmericano({
           />
         </div>
       )}
+      {mesesDeclarados.length > 0 && (
+        <p className="mb-4 text-xs text-muted">
+          F29 declarado en: {[...mesesDeclarados].sort((a, b) => a - b).map((m) => MESES[m - 1]).join(', ')}. Cambiar movimientos de
+          esos meses pedirá confirmación.
+        </p>
+      )}
+
       {/* Resumen */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="bg-surface border border-border rounded-card p-5">

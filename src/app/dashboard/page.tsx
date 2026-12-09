@@ -10,7 +10,7 @@ const PLAN_MAX: Record<string, number> = { free: 2, basico: 10, pro: 999 }
 interface Pendiente {
   texto: string
   /** 'aviso' = requiere acción; 'info' = conviene revisar */
-  nivel: 'aviso' | 'info'
+  nivel: 'aviso' | 'info' | 'ok'
 }
 
 interface KpiEmpresa {
@@ -115,7 +115,19 @@ export default async function DashboardPage() {
         }
 
         const venc = proximoVencimientoF29()
-        if (periodoActivo.anio === anioActual && venc.diasRestantes >= 0 && venc.diasRestantes <= 7) {
+        let yaDeclarado = false
+        const periodoVenc = (periodos as Periodo[] | null)?.find((p) => p.anio === venc.anioDeclarado)
+        if (periodoVenc) {
+          const { data: decl } = await supabase
+            .from('f29_declarados')
+            .select('mes')
+            .eq('periodo_id', periodoVenc.id)
+            .eq('mes', venc.mesNumero)
+          yaDeclarado = (decl?.length ?? 0) > 0
+        }
+        if (yaDeclarado) {
+          pendientes.push({ texto: `F29 de ${venc.mesDeclarado} declarado`, nivel: 'ok' })
+        } else if (periodoActivo.anio === anioActual && venc.diasRestantes >= 0 && venc.diasRestantes <= 7) {
           pendientes.push({
             texto: `F29 de ${venc.mesDeclarado} ${venc.diasRestantes === 0 ? 'vence hoy' : `vence en ${venc.diasRestantes} día${venc.diasRestantes === 1 ? '' : 's'}`}`,
             nivel: 'aviso',
@@ -230,10 +242,12 @@ export default async function DashboardPage() {
                             className={`inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 text-xs ${
                               p.nivel === 'aviso'
                                 ? 'border-warning/30 bg-warning/[0.08] text-warning'
-                                : 'border-border bg-background text-muted'
+                                : p.nivel === 'ok'
+                                  ? 'border-success/30 bg-success/[0.08] text-success'
+                                  : 'border-border bg-background text-muted'
                             }`}
                           >
-                            <AlertCircle className="h-3 w-3" />
+                            {p.nivel === 'ok' ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
                             {p.texto}
                           </li>
                         ))

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Loader2, Pencil, Search, X } from 'lucide-react'
+import { AlertTriangle, Plus, Loader2, Pencil, Search, X } from 'lucide-react'
 import { formatCLP, MESES, mensajeErrorGuardado } from '@/lib/utils'
 import { TASA_IVA, TIPOS_DOC, FORMAS_PAGO, sumarTotales } from '@/lib/iva'
 import { contabilizarDocumentos, contabilizarPendientes } from '@/lib/contabilizar'
@@ -37,6 +37,7 @@ export default function LibroComprasVentas({
   documentos,
   cuentas,
   mesInicial,
+  mesesDeclarados = [],
 }: {
   empresaId: string
   periodoId: string
@@ -44,6 +45,7 @@ export default function LibroComprasVentas({
   documentos: DocumentoCV[]
   cuentas: PlanCuenta[]
   mesInicial: number
+  mesesDeclarados?: number[]
 }) {
   const router = useRouter()
   const supabase = createClient()
@@ -177,6 +179,7 @@ export default function LibroComprasVentas({
     const iva = Number(form.iva) || 0
     const total = form.total ? Number(form.total) : neto + exento + iva
     const fechaMes = Number(form.fecha.split('-')[1])
+    if (mesesDeclarados.includes(fechaMes) && !confirm('Este mes tiene el F29 declarado. Cambiar datos de este mes puede dejar el IVA distinto a lo que presentaste al SII.\n\n¿Quieres continuar de todas formas?')) return
 
     const datos = {
       tipo: form.tipo,
@@ -267,6 +270,16 @@ export default function LibroComprasVentas({
           )
         })}
       </div>
+
+      {mesesDeclarados.includes(mes) && (
+        <div className="flex items-start gap-2 rounded-card border border-warning/25 bg-warning/[0.08] p-3 text-sm text-warning print:hidden">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            El F29 de {MESES[mes - 1]} ya fue marcado como declarado. Agregar o cambiar documentos de este mes puede dejar el
+            IVA distinto a lo presentado al SII.
+          </span>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3 print:hidden text-sm">
         <button

@@ -7,7 +7,8 @@ import { calcularF29Anual, calcularPPM, proximoVencimientoF29 } from '@/lib/iva'
 import ExportButtons from '@/components/ExportButtons'
 import GraficoF29 from '@/components/f29/GraficoF29'
 import PpmTasaForm from '@/components/f29/PpmTasaForm'
-import type { Empresa, Periodo, DocumentoCV } from '@/types'
+import DeclaracionF29 from '@/components/f29/DeclaracionF29'
+import type { Empresa, Periodo, DocumentoCV, F29Declarado } from '@/types'
 
 export default async function F29Page({
   params,
@@ -47,6 +48,12 @@ export default async function F29Page({
     .from('documentos_cv')
     .select('*')
     .eq('periodo_id', periodoActivo.id)
+
+  const { data: declaradosData } = await supabase
+    .from('f29_declarados')
+    .select('*')
+    .eq('periodo_id', periodoActivo.id)
+  const declarados = (declaradosData as F29Declarado[] | null) ?? []
 
   const emp = empresa as Empresa
   const todosDocs = (documentos as DocumentoCV[]) ?? []
@@ -168,6 +175,7 @@ export default async function F29Page({
                         : 'bg-surface border border-border text-muted hover:bg-background'
                   }`}
                 >
+                  {declarados.some((d) => d.mes === numero) ? '✓ ' : ''}
                   {nombre.slice(0, 3)}
                 </Link>
               )
@@ -196,6 +204,25 @@ export default async function F29Page({
               ]}
             />
           </div>
+
+          <DeclaracionF29
+            empresaId={emp.id}
+            periodoId={periodoActivo.id}
+            mes={mesActivo}
+            mesNombre={MESES[mesActivo - 1]}
+            anio={periodoActivo.anio}
+            declarado={declarados.find((d) => d.mes === mesActivo) ?? null}
+            actual={{
+              base_imponible: datoMes.baseImponible,
+              debito_fiscal: datoMes.debitoFiscal,
+              credito_fiscal: datoMes.creditoFiscal,
+              remanente_anterior: datoMes.remanenteAnterior,
+              iva_a_pagar: datoMes.ivaAPagar,
+              remanente_nuevo: datoMes.remanenteNuevo,
+              ppm_tasa: tasaPPM,
+              ppm_monto: ppmMes,
+            }}
+          />
 
           {/* Resumen del mes */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

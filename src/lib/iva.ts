@@ -92,6 +92,9 @@ export interface VencimientoF29 {
   fecha: Date
   diasRestantes: number
   mesDeclarado: string
+  /** Mes (1-12) y año del período que se declara */
+  mesNumero: number
+  anioDeclarado: number
 }
 
 /**
@@ -116,7 +119,8 @@ export function proximoVencimientoF29(hoy: Date = new Date()): VencimientoF29 {
   const msPorDia = 1000 * 60 * 60 * 24
   const diasRestantes = Math.ceil((fecha.getTime() - hoy.setHours(0, 0, 0, 0)) / msPorDia)
   const mesDeclarado = mesVenc === 1 ? 12 : mesVenc - 1
-  return { fecha, diasRestantes, mesDeclarado: MESES_CORTOS[mesDeclarado - 1] }
+  const anioDeclarado = mesVenc === 1 ? anioVenc - 1 : anioVenc
+  return { fecha, diasRestantes, mesDeclarado: MESES_CORTOS[mesDeclarado - 1], mesNumero: mesDeclarado, anioDeclarado }
 }
 
 const MESES_CORTOS = [
