@@ -20,17 +20,19 @@ const FORM_EMPLEADO_VACIO = {
   horas_jornada_diaria: '',
 }
 
-const FORM_LIQ_VACIO: Record<string, string> = {
-  sueldoBase: '',
-  gratificacion: '0',
-  horasExtra: '0',
-  bonos: '0',
-  bonosNoImponibles: '0',
-  porcentajeAfp: String(TASAS_DEFAULT.afp),
-  porcentajeSalud: String(TASAS_DEFAULT.salud),
-  porcentajeCesantia: String(TASAS_DEFAULT.cesantia),
-  impuestoUnico: '0',
-  otrosDescuentos: '0',
+function formLiqVacio(t: { afp: number; salud: number; cesantia: number }): Record<string, string> {
+  return {
+    sueldoBase: '',
+    gratificacion: '0',
+    horasExtra: '0',
+    bonos: '0',
+    bonosNoImponibles: '0',
+    porcentajeAfp: String(t.afp),
+    porcentajeSalud: String(t.salud),
+    porcentajeCesantia: String(t.cesantia),
+    impuestoUnico: '0',
+    otrosDescuentos: '0',
+  }
 }
 
 export default function RemuneracionesManager({
@@ -42,6 +44,7 @@ export default function RemuneracionesManager({
   liquidaciones,
   asistencias,
   mesInicial,
+  tasas = TASAS_DEFAULT,
 }: {
   empresaId: string
   empresaNombre: string
@@ -51,6 +54,8 @@ export default function RemuneracionesManager({
   liquidaciones: Liquidacion[]
   asistencias: Asistencia[]
   mesInicial: number
+  /** Tasas previsionales por defecto (parámetros tributarios). */
+  tasas?: { afp: number; salud: number; cesantia: number }
 }) {
   const router = useRouter()
   const supabase = createClient()
@@ -62,7 +67,7 @@ export default function RemuneracionesManager({
   const [error, setError] = useState<string | null>(null)
 
   const [empleadoLiqActivo, setEmpleadoLiqActivo] = useState<string | null>(null)
-  const [formLiq, setFormLiq] = useState<Record<string, string>>(FORM_LIQ_VACIO)
+  const [formLiq, setFormLiq] = useState<Record<string, string>>(() => formLiqVacio(tasas))
   const [liqIdEditando, setLiqIdEditando] = useState<string | null>(null)
 
   const [verLiqId, setVerLiqId] = useState<string | null>(null)
@@ -162,7 +167,7 @@ export default function RemuneracionesManager({
       })
       setLiqIdEditando(existente.id)
     } else {
-      setFormLiq({ ...FORM_LIQ_VACIO, sueldoBase: String(emp.sueldo_base || '') })
+      setFormLiq({ ...formLiqVacio(tasas), sueldoBase: String(emp.sueldo_base || '') })
       setLiqIdEditando(null)
     }
     setEmpleadoLiqActivo(emp.id)

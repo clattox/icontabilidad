@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { cargarParametros } from '@/lib/parametros'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, AlertTriangle, Receipt, CalendarClock } from 'lucide-react'
@@ -20,6 +21,7 @@ export default async function F29Page({
   const { id } = await params
   const { periodo, mes } = await searchParams
   const supabase = await createClient()
+  const parametros = await cargarParametros(supabase)
 
   const { data: empresa } = await supabase
     .from('empresas')
@@ -118,7 +120,7 @@ export default async function F29Page({
       </div>
 
       {(() => {
-        const venc = proximoVencimientoF29()
+        const venc = proximoVencimientoF29(new Date(), parametros.diaCorte)
         if (venc.diasRestantes > 10) return null
         const urgente = venc.diasRestantes <= 3
         return (

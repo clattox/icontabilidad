@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { cargarParametros } from '@/lib/parametros'
 import Link from 'next/link'
 import { Building2, Plus, ChevronRight, Lock, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { formatCLP, MESES } from '@/lib/utils'
@@ -22,6 +23,7 @@ interface KpiEmpresa {
 
 export default async function DashboardPage() {
   const supabase = await createClient()
+  const parametros = await cargarParametros(supabase)
   const { data: { user } } = await supabase.auth.getUser()
 
   const [{ data: perfil }, { data: empresas }] = await Promise.all([
@@ -114,7 +116,7 @@ export default async function DashboardPage() {
           }
         }
 
-        const venc = proximoVencimientoF29()
+        const venc = proximoVencimientoF29(new Date(), parametros.diaCorte)
         let yaDeclarado = false
         const periodoVenc = (periodos as Periodo[] | null)?.find((p) => p.anio === venc.anioDeclarado)
         if (periodoVenc) {

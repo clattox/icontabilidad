@@ -1,9 +1,21 @@
 import { createClient } from '@/lib/supabase/server'
+import { cargarParametros } from '@/lib/parametros'
+import { obtenerIndicadores } from '@/lib/indicadores'
+import { formatCLP } from '@/lib/utils'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import RemuneracionesManager from '@/components/remuneraciones/RemuneracionesManager'
 import type { Empresa, Periodo, Empleado, Liquidacion, Asistencia } from '@/types'
+
+function formatUF(n: number): string {
+  return `$${new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`
+}
+
+function fechaCorta(iso: string): string {
+  const [y, m, d] = iso.split('-')
+  return `${d}-${m}-${y}`
+}
 
 export default async function RemuneracionesPage({
   params,
@@ -51,6 +63,7 @@ export default async function RemuneracionesPage({
   ])
 
   const emp = empresa as Empresa
+  const [parametros, indicadores] = await Promise.all([cargarParametros(supabase), obtenerIndicadores()])
   const hoy = new Date()
   const mesInicial = periodoActivo.anio === hoy.getFullYear() ? hoy.getMonth() + 1 : 1
 
@@ -94,6 +107,19 @@ export default async function RemuneracionesPage({
         )}
       </div>
 
+      {(indicadores.uf || indicadores.utm) && (
+        <p className="text-sm text-muted mb-4 print:hidden">
+          {indicadores.uf && (
+            <>UF {formatUF(indicadores.uf.valor)} ({fechaCorta(indicadores.uf.fecha)})</>
+          )}
+          {indicadores.uf && indicadores.utm && ' · '}
+          {indicadores.utm && (
+            <>UTM {formatCLP(indicadores.utm.valor)} ({fechaCorta(indicadores.utm.fecha)})</>
+          )}
+          {indicadores.error && ' — valores guardados, no se pudo actualizar'}
+        </p>
+      )}
+
       <RemuneracionesManager
         empresaId={id}
         empresaNombre={emp.razon_social}
@@ -103,6 +129,7 @@ export default async function RemuneracionesPage({
         liquidaciones={(liquidaciones as Liquidacion[]) ?? []}
         asistencias={(asistencias as Asistencia[]) ?? []}
         mesInicial={mesInicial}
+        tasas={{ afp: parametros.afp, salud: parametros.salud, cesantia: parametros.cesantia }}
       />
     </div>
   )

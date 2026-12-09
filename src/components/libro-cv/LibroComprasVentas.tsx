@@ -38,6 +38,7 @@ export default function LibroComprasVentas({
   cuentas,
   mesInicial,
   mesesDeclarados = [],
+  tasaIva = TASA_IVA,
 }: {
   empresaId: string
   periodoId: string
@@ -46,6 +47,8 @@ export default function LibroComprasVentas({
   cuentas: PlanCuenta[]
   mesInicial: number
   mesesDeclarados?: number[]
+  /** Tasa de IVA como fracción (0.19); viene de los parámetros tributarios. */
+  tasaIva?: number
 }) {
   const router = useRouter()
   const supabase = createClient()
@@ -147,7 +150,7 @@ export default function LibroComprasVentas({
   function onCambiaNeto(valor: string) {
     const neto = Number(valor) || 0
     const esExenta = form.tipo_doc === 'factura_exenta'
-    const iva = esExenta ? 0 : Math.round(neto * TASA_IVA)
+    const iva = esExenta ? 0 : Math.round(neto * tasaIva)
     const exento = esExenta ? neto : Number(form.exento) || 0
     const netoFinal = esExenta ? 0 : neto
     const total = netoFinal + exento + iva

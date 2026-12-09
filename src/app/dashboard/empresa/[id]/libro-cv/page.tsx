@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { cargarParametros } from '@/lib/parametros'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Upload } from 'lucide-react'
@@ -127,6 +128,7 @@ export default async function LibroCVPage({
         cuentas={(cuentas as PlanCuenta[] | null) ?? []}
         mesInicial={mesInicial}
         mesesDeclarados={(declarados ?? []).map((d: { mes: number }) => d.mes)}
+        tasaIva={(await cargarParametros(supabase)).ivaTasa}
       />
     </div>
   )

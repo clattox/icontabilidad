@@ -97,14 +97,16 @@ export interface VencimientoF29 {
   anioDeclarado: number
 }
 
+/** Día de vencimiento por defecto; el valor vigente viene de los parámetros tributarios. */
+export const DIA_CORTE_F29 = 12
+
 /**
  * Fecha aproximada del próximo vencimiento del F29 (día 12 del mes siguiente
  * al período que se está declarando). Es una referencia informativa: el
  * plazo real puede extenderse según el día del RUT y si se declara por
  * Internet — siempre verifica el calendario tributario vigente en sii.cl.
  */
-export function proximoVencimientoF29(hoy: Date = new Date()): VencimientoF29 {
-  const diaCorte = 12
+export function proximoVencimientoF29(hoy: Date = new Date(), diaCorte: number = DIA_CORTE_F29): VencimientoF29 {
   // El período que se declara es el mes anterior al vencimiento más próximo.
   let anioVenc = hoy.getFullYear()
   let mesVenc = hoy.getMonth() + 1 // vencimiento de este mes, por el período anterior
