@@ -26,6 +26,25 @@ export interface ResultadoParseoCV {
   filas: FilaLibroCV[]
 }
 
+/**
+ * Lee el archivo como libro de SheetJS. Los CSV (como los del SII) se leen como
+ * texto crudo en UTF-8: así las fechas dd/mm/aaaa no se reinterpretan como
+ * mm/dd (01/12/2026 pasaba a 12 de enero) y las tildes no se corrompen.
+ */
+async function leerLibroXLSX(file: File): Promise<XLSX.WorkBook> {
+  const buf = await file.arrayBuffer()
+  if (/\.(csv|txt)$/i.test(file.name)) {
+    let texto: string
+    try {
+      texto = new TextDecoder('utf-8', { fatal: true }).decode(buf)
+    } catch {
+      texto = new TextDecoder('latin1').decode(buf)
+    }
+    return XLSX.read(texto, { type: 'string', raw: true })
+  }
+  return XLSX.read(buf, { type: 'array', cellDates: false })
+}
+
 function normalizar(s: string): string {
   return s
     .trim()
@@ -140,8 +159,7 @@ export async function parsearLibroCV(
   anioReferencia: number,
   tipoForzado?: 'compra' | 'venta'
 ): Promise<ResultadoParseoCV> {
-  const buf = await file.arrayBuffer()
-  const wb = XLSX.read(buf, { type: 'array', cellDates: false })
+  const wb = await leerLibroXLSX(file)
   const ws = wb.Sheets[nombreHoja]
   if (!ws) throw new Error(`La hoja "${nombreHoja}" no existe en el archivo`)
 
@@ -265,8 +283,7 @@ export async function parsearResumenVentasSII(
   anio: number,
   mes: number
 ): Promise<ResultadoParseoCV> {
-  const buf = await file.arrayBuffer()
-  const wb = XLSX.read(buf, { type: 'array', cellDates: false })
+  const wb = await leerLibroXLSX(file)
   const ws = wb.Sheets[nombreHoja]
   if (!ws) throw new Error(`La hoja "${nombreHoja}" no existe en el archivo`)
 
