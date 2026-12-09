@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Indicadores } from '@/lib/indicadores'
 
 function fechaCorta(iso: string): string {
@@ -76,6 +77,13 @@ export default function BarraIndicadores({
               </span>
             </span>
           )}
+          <Link
+            href="/dashboard/valores-vigentes"
+            className="text-muted underline underline-offset-2 hover:text-ink
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            Ver detalle
+          </Link>
           {indicadores.error && (
             <span className="text-muted">Algunos valores son los últimos guardados: no se pudo actualizar ahora.</span>
           )}
