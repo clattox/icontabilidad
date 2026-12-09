@@ -1,7 +1,14 @@
-import type { DocumentoCV, TipoDocumentoCV } from '@/types'
+import type { DocumentoCV, FormaPago, TipoDocumentoCV } from '@/types'
 
 /** Tasa de IVA vigente en Chile */
 export const TASA_IVA = 0.19
+
+export const FORMAS_PAGO: { value: FormaPago; label: string }[] = [
+  { value: 'efectivo', label: 'Efectivo' },
+  { value: 'transferencia', label: 'Transferencia' },
+  { value: 'tarjeta', label: 'Tarjeta de débito o crédito' },
+  { value: 'credito', label: 'Crédito (por pagar o por cobrar)' },
+]
 
 export const TIPOS_DOC: { value: TipoDocumentoCV; label: string }[] = [
   { value: 'factura', label: 'Factura' },

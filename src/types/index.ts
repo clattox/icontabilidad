@@ -69,6 +69,8 @@ export type TipoDocumentoCV =
   | 'nota_debito'
   | 'otro'
 
+export type FormaPago = 'efectivo' | 'transferencia' | 'tarjeta' | 'credito'
+
 export interface DocumentoCV {
   id: string
   empresa_id: string
@@ -84,6 +86,8 @@ export interface DocumentoCV {
   exento: number
   iva: number
   total: number
+  cuenta_id: string | null
+  forma_pago: FormaPago | null
   created_at: string
   updated_at: string
 }

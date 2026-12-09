@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import ImportarLibroCV from '@/components/libro-cv/ImportarLibroCV'
-import type { Empresa, Periodo } from '@/types'
+import type { Empresa, Periodo, PlanCuenta } from '@/types'
 
 export default async function ImportarLibroCVPage({
   params,
@@ -38,6 +38,13 @@ export default async function ImportarLibroCVPage({
     (periodos as Periodo[] | null)?.[0]
 
   if (!periodoActivo) notFound()
+
+  const { data: cuentas } = await supabase
+    .from('plan_cuentas')
+    .select('*')
+    .eq('empresa_id', id)
+    .eq('activa', true)
+    .order('codigo')
 
   const emp = empresa as Empresa
 
@@ -81,7 +88,12 @@ export default async function ImportarLibroCVPage({
         )}
       </div>
 
-      <ImportarLibroCV empresaId={id} periodoId={periodoActivo.id} anio={periodoActivo.anio} />
+      <ImportarLibroCV
+        empresaId={id}
+        periodoId={periodoActivo.id}
+        anio={periodoActivo.anio}
+        cuentas={(cuentas as PlanCuenta[] | null) ?? []}
+      />
     </div>
   )
 }

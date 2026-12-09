@@ -11,7 +11,8 @@ import {
   detectarMesDesdeNombreArchivo,
   type ResultadoParseoCV,
 } from '@/lib/excelImportCV'
-import { TIPOS_DOC } from '@/lib/iva'
+import { TIPOS_DOC, FORMAS_PAGO } from '@/lib/iva'
+import type { FormaPago, PlanCuenta } from '@/types'
 import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
 
 type Paso = 'subir' | 'revisar' | 'importando' | 'listo'
@@ -26,10 +27,12 @@ export default function ImportarLibroCV({
   empresaId,
   periodoId,
   anio,
+  cuentas,
 }: {
   empresaId: string
   periodoId: string
   anio: number
+  cuentas: PlanCuenta[]
 }) {
   const router = useRouter()
   const supabase = createClient()
@@ -44,6 +47,8 @@ export default function ImportarLibroCV({
   const [resultado, setResultado] = useState<ResultadoParseoCV | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
+  const [cuentaPorFila, setCuentaPorFila] = useState<Record<number, string>>({})
+  const [pagoPorFila, setPagoPorFila] = useState<Record<number, FormaPago | ''>>({})
   const [resumen, setResumen] = useState<{ importados: number; omitidos: number } | null>(null)
 
   async function onArchivoSeleccionado(f: File) {
@@ -80,6 +85,8 @@ export default function ImportarLibroCV({
         return
       }
       setResultado(res)
+      setCuentaPorFila({})
+      setPagoPorFila({})
       setPaso('revisar')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al analizar la hoja')
@@ -88,13 +95,43 @@ export default function ImportarLibroCV({
     }
   }
 
+  const filasValidas = resultado?.filas.filter((f) => f.valido && f.fecha && f.tipo) ?? []
+  const faltanDatos = filasValidas.some((f) => !cuentaPorFila[f.filaExcel] || !pagoPorFila[f.filaExcel])
+
+  function aplicarATodas(campo: 'cuenta' | 'pago', valor: string) {
+    if (!valor) return
+    const asignar = <T,>(prev: Record<number, T>) => {
+      const next = { ...prev }
+      for (const f of filasValidas) next[f.filaExcel] = valor as T
+      return next
+    }
+    if (campo === 'cuenta') setCuentaPorFila(asignar)
+    else setPagoPorFila(asignar)
+  }
+
+  function opcionesCuenta(tipo: 'compra' | 'venta' | null) {
+    const sugerida = tipo === 'venta' ? 'ingreso' : 'gasto'
+    const sugeridas = cuentas.filter((c) => c.naturaleza === sugerida)
+    const otras = cuentas.filter((c) => c.naturaleza !== sugerida)
+    const opcion = (c: PlanCuenta) => (
+      <option key={c.id} value={c.id}>
+        {c.codigo} {c.nombre}
+      </option>
+    )
+    return (
+      <>
+        {sugeridas.length > 0 && <optgroup label={tipo === 'venta' ? 'Ingresos' : 'Gastos'}>{sugeridas.map(opcion)}</optgroup>}
+        {otras.length > 0 && <optgroup label="Otras cuentas">{otras.map(opcion)}</optgroup>}
+      </>
+    )
+  }
+
   async function confirmarImportacion() {
     if (!resultado) return
     setCargando(true)
     setError(null)
     setPaso('importando')
     try {
-      const filasValidas = resultado.filas.filter((f) => f.valido && f.fecha && f.tipo)
       const aInsertar = filasValidas.map((f) => ({
         empresa_id: empresaId,
         periodo_id: periodoId,
@@ -109,6 +146,8 @@ export default function ImportarLibroCV({
         exento: f.exento,
         iva: f.iva,
         total: f.total,
+        cuenta_id: cuentaPorFila[f.filaExcel],
+        forma_pago: pagoPorFila[f.filaExcel] as FormaPago,
       }))
 
       for (let i = 0; i < aInsertar.length; i += 500) {
@@ -133,7 +172,7 @@ export default function ImportarLibroCV({
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       {error && (
         <div className="mb-4 flex items-start gap-2 rounded-control border border-danger/25 bg-danger/[0.08] p-3 text-sm text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -278,6 +317,42 @@ export default function ImportarLibroCV({
 
           <div className="rounded-card border border-border bg-surface p-4">
             <h3 className="mb-3 text-sm font-semibold text-ink">Vista previa</h3>
+            {cuentas.length === 0 ? (
+              <p className="mb-3 rounded-control border border-warning/25 bg-warning/[0.08] p-3 text-sm text-warning">
+                Esta empresa aún no tiene cuentas en su Plan de Cuentas. Créalas primero para poder asignar una cuenta a cada documento.
+              </p>
+            ) : (
+              <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-medium text-ink">
+                  Aplicar la misma cuenta a todas las filas
+                  <select
+                    value=""
+                    onChange={(e) => aplicarATodas('cuenta', e.target.value)}
+                    className="mt-1 w-full rounded-control border border-border bg-surface text-ink px-2 py-1 text-xs
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                  >
+                    <option value="">Elegir cuenta…</option>
+                    {opcionesCuenta(filasValidas[0]?.tipo ?? null)}
+                  </select>
+                </label>
+                <label className="block text-xs font-medium text-ink">
+                  Aplicar la misma forma de pago a todas las filas
+                  <select
+                    value=""
+                    onChange={(e) => aplicarATodas('pago', e.target.value)}
+                    className="mt-1 w-full rounded-control border border-border bg-surface text-ink px-2 py-1 text-xs
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                  >
+                    <option value="">Elegir forma de pago…</option>
+                    {FORMAS_PAGO.map((fp) => (
+                      <option key={fp.value} value={fp.value}>
+                        {fp.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-surface">
@@ -288,6 +363,8 @@ export default function ImportarLibroCV({
                     <th className="pb-2 pr-3">Documento</th>
                     <th className="pb-2 pr-3">RUT</th>
                     <th className="pb-2 pr-3">Razón Social</th>
+                    <th className="pb-2 pr-3">Cuenta</th>
+                    <th className="pb-2 pr-3">Forma de pago</th>
                     <th className="pb-2 text-right">Total</th>
                   </tr>
                 </thead>
@@ -303,6 +380,38 @@ export default function ImportarLibroCV({
                       <td className="py-1.5 pr-3">{TIPOS_DOC.find((t) => t.value === f.tipoDoc)?.label}</td>
                       <td className="py-1.5 pr-3">{f.rut ?? '—'}</td>
                       <td className="py-1.5 pr-3">{f.razonSocial ?? '—'}</td>
+                      <td className="py-1.5 pr-3">
+                        {f.valido && (
+                          <select
+                            aria-label={`Cuenta de la fila ${f.filaExcel}`}
+                            value={cuentaPorFila[f.filaExcel] ?? ''}
+                            onChange={(e) => setCuentaPorFila((p) => ({ ...p, [f.filaExcel]: e.target.value }))}
+                            className="w-40 rounded-control border border-border bg-surface text-ink px-2 py-1 text-xs
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                          >
+                            <option value="">Elegir…</option>
+                            {opcionesCuenta(f.tipo)}
+                          </select>
+                        )}
+                      </td>
+                      <td className="py-1.5 pr-3">
+                        {f.valido && (
+                          <select
+                            aria-label={`Forma de pago de la fila ${f.filaExcel}`}
+                            value={pagoPorFila[f.filaExcel] ?? ''}
+                            onChange={(e) => setPagoPorFila((p) => ({ ...p, [f.filaExcel]: e.target.value as FormaPago }))}
+                            className="w-36 rounded-control border border-border bg-surface text-ink px-2 py-1 text-xs
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                          >
+                            <option value="">Elegir…</option>
+                            {FORMAS_PAGO.map((fp) => (
+                              <option key={fp.value} value={fp.value}>
+                                {fp.label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </td>
                       <td className="py-1.5 text-right tabular-nums">{formatCLP(f.total)}</td>
                     </tr>
                   ))}
@@ -321,7 +430,7 @@ export default function ImportarLibroCV({
             </button>
             <button
               onClick={confirmarImportacion}
-              disabled={cargando || resultado.filas.every((f) => !f.valido)}
+              disabled={cargando || filasValidas.length === 0 || faltanDatos}
               className="inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50
                 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
@@ -329,6 +438,9 @@ export default function ImportarLibroCV({
               <CheckCircle2 className="h-4 w-4" />
             </button>
           </div>
+          {faltanDatos && filasValidas.length > 0 && (
+            <p className="text-xs text-muted">Falta elegir la cuenta y la forma de pago de todas las filas.</p>
+          )}
         </div>
       )}
 
