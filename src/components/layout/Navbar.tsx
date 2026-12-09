@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { LogOut, Building2, ChevronDown, ShieldCheck, Lock } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ADMIN_EMAIL } from '@/lib/admin-email'
@@ -17,6 +17,12 @@ const PLAN_LABEL: Record<string, string> = {
 
 export default function Navbar({ perfil }: { perfil: Perfil | null }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const enEmpresas = pathname === '/dashboard' || pathname.startsWith('/dashboard/empresa')
+  const enAdmin = pathname.startsWith('/dashboard/admin')
+  const enSeguridad = pathname.startsWith('/dashboard/perfil')
+  const clsActivo = 'bg-brand/[0.08] text-brand font-medium'
+  const clsInactivo = 'text-muted hover:text-ink hover:bg-background active:bg-border/40'
 
   async function handleLogout() {
     const supabase = createClient()
@@ -39,9 +45,9 @@ export default function Navbar({ perfil }: { perfil: Perfil | null }) {
           <div className="hidden sm:flex items-center gap-1">
             <Link
               href="/dashboard"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-control text-sm
-                text-muted hover:text-ink hover:bg-background active:bg-border/40 transition-colors
-                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              aria-current={enEmpresas ? 'page' : undefined}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-control text-sm transition-colors ${enEmpresas ? clsActivo : clsInactivo}
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]`}
             >
               <Building2 className="w-4 h-4" />
               Mis Empresas
@@ -49,9 +55,9 @@ export default function Navbar({ perfil }: { perfil: Perfil | null }) {
             {perfil?.email.toLowerCase() === ADMIN_EMAIL && (
               <Link
                 href="/dashboard/admin"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-control text-sm
-                  text-muted hover:text-ink hover:bg-background active:bg-border/40 transition-colors
-                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                aria-current={enAdmin ? 'page' : undefined}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-control text-sm transition-colors ${enAdmin ? clsActivo : clsInactivo}
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]`}
               >
                 <ShieldCheck className="w-4 h-4" />
                 Superusuario
@@ -73,11 +79,14 @@ export default function Navbar({ perfil }: { perfil: Perfil | null }) {
             )}
             <Link
               href="/dashboard/perfil/seguridad"
-              className="p-2 rounded-control text-muted hover:text-ink hover:bg-background transition-colors
-                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+              aria-current={enSeguridad ? 'page' : undefined}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-control text-sm transition-colors ${enSeguridad ? clsActivo : clsInactivo}
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]`}
               title="Seguridad (verificación en dos pasos)"
+              aria-label="Seguridad"
             >
               <Lock className="w-4 h-4" />
+              <span className="hidden sm:inline">Seguridad</span>
             </Link>
             <button
               onClick={handleLogout}
