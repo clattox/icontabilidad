@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { Perfil } from '@/types'
 
 const PLAN_LABEL: Record<string, string> = {
+  trial: 'Prueba',
   free: 'Gratuito',
   basico: 'Básico',
   pro: 'Pro',

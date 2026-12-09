@@ -47,3 +47,22 @@ export function formatCLP(n: number): string {
     minimumFractionDigits: 0,
   }).format(n)
 }
+
+/**
+ * Replica en el cliente la misma regla que la función perfil_bloqueado()
+ * en la base de datos (RLS): el perfil queda bloqueado (solo ver/exportar,
+ * no crear ni editar) si está desactivado manualmente o si su trial venció
+ * sin haber cambiado de plan. Esto es solo para mostrar el aviso en la UI;
+ * el bloqueo real lo aplica Supabase vía RLS.
+ */
+export function perfilBloqueado(perfil: { activo: boolean; plan: string; trial_vence_el: string | null }): boolean {
+  if (!perfil.activo) return true
+  if (perfil.plan !== 'trial' || !perfil.trial_vence_el) return false
+  return new Date(perfil.trial_vence_el + 'T00:00:00') < new Date(new Date().toDateString())
+}
+
+/** Días transcurridos desde una fecha (ISO yyyy-mm-dd), para contar el plazo de 90 días hasta la eliminación elegible */
+export function diasDesde(fechaIso: string): number {
+  const ms = new Date(new Date().toDateString()).getTime() - new Date(fechaIso + 'T00:00:00').getTime()
+  return Math.floor(ms / (1000 * 60 * 60 * 24))
+}

@@ -1,4 +1,4 @@
-export type Plan = 'free' | 'basico' | 'pro'
+export type Plan = 'trial' | 'free' | 'basico' | 'pro'
 
 export interface Perfil {
   id: string
@@ -7,6 +7,7 @@ export interface Perfil {
   plan: Plan
   max_empresas: number
   activo: boolean
+  trial_vence_el: string | null
   created_at: string
   updated_at: string
 }
