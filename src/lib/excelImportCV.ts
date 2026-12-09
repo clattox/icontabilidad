@@ -35,7 +35,7 @@ function normalizar(s: string): string {
 }
 
 const ALIASES: Record<string, string[]> = {
-  fecha: ['fecha'],
+  fecha: ['fecha', 'fecha docto', 'fecha emision'],
   tipo: ['tipo', 'compra/venta', 'compraventa'],
   tipoDoc: ['tipo documento', 'tipodoc', 'documento', 'tipo doc'],
   folio: ['folio', 'n folio', 'numero folio', 'nro folio'],
@@ -50,8 +50,21 @@ const ALIASES: Record<string, string[]> = {
   ],
   neto: ['neto', 'monto neto'],
   exento: ['exento', 'monto exento'],
-  iva: ['iva', 'monto iva'],
+  iva: ['iva', 'monto iva', 'monto iva recuperable'],
   total: ['total', 'monto total'],
+}
+
+// Códigos de "Tipo Doc" del SII (Registro de Compras y Ventas) más comunes,
+// mapeados a nuestros tipos internos. El RCV del SII trae el código numérico
+// en vez del texto (a diferencia de una planilla manual tipo "Factura").
+const CODIGOS_SII_TIPO_DOC: Record<string, TipoDocumentoCV> = {
+  '33': 'factura',
+  '34': 'factura_exenta',
+  '39': 'boleta',
+  '41': 'boleta',
+  '46': 'factura',
+  '56': 'nota_debito',
+  '61': 'nota_credito',
 }
 
 function excelFechaAIso(valor: unknown, anioReferencia: number): string | null {
@@ -92,6 +105,8 @@ function detectarTipo(valor: unknown): 'compra' | 'venta' | null {
 function detectarTipoDoc(valor: unknown): TipoDocumentoCV {
   if (valor == null) return 'factura'
   const v = normalizar(String(valor))
+  const soloCodigo = v.match(/^\d+/)?.[0]
+  if (soloCodigo && CODIGOS_SII_TIPO_DOC[soloCodigo]) return CODIGOS_SII_TIPO_DOC[soloCodigo]
   if (v.includes('exenta')) return 'factura_exenta'
   if (v.includes('boleta')) return 'boleta'
   if (v.includes('nota') && v.includes('credito')) return 'nota_credito'
