@@ -43,18 +43,35 @@ export default function CajaAmericano({
     monto: '',
   })
 
-  // Orden cronológico ascendente para calcular saldo acumulado correctamente
-  const filas = useMemo(() => {
-    const ordenados = [...movimientos].sort((a, b) => {
-      if (a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha)
-      return a.created_at.localeCompare(b.created_at)
-    })
-    let saldo = 0
-    return ordenados.map((m) => {
-      saldo += (m.debe || 0) - (m.haber || 0)
-      return { ...m, saldoAcumulado: saldo }
-    })
+  // Orden cronológico ascendente (para el saldo acumulado). Las filas de un mismo asiento van juntas,
+  // con el Debe primero y luego el Haber; los movimientos antiguos de una sola pata cuentan como un asiento propio.
+  const grupos = useMemo(() => {
+    const porAsiento = new Map<string, MovimientoConCuenta[]>()
+    for (const m of movimientos) {
+      const clave = m.asiento_id ?? m.id
+      const lista = porAsiento.get(clave)
+      if (lista) lista.push(m)
+      else porAsiento.set(clave, [m])
+    }
+    const lista = [...porAsiento.entries()].map(([clave, filas]) => ({
+      clave,
+      fecha: filas[0].fecha,
+      creado: filas.reduce((min, f) => (f.created_at < min ? f.created_at : min), filas[0].created_at),
+      filas: [...filas].sort((x, y) => (y.debe || 0) - (x.debe || 0) || x.created_at.localeCompare(y.created_at)),
+    }))
+    lista.sort((x, y) => x.fecha.localeCompare(y.fecha) || x.creado.localeCompare(y.creado) || x.clave.localeCompare(y.clave))
+    return lista
   }, [movimientos])
+
+  const filas = useMemo(() => {
+    let saldo = 0
+    return grupos.flatMap((g) =>
+      g.filas.map((m) => {
+        saldo += (m.debe || 0) - (m.haber || 0)
+        return { ...m, saldoAcumulado: saldo }
+      })
+    )
+  }, [grupos])
 
   const totales = useMemo(() => {
     const ingresos = movimientos.reduce((acc, m) => acc + (m.debe || 0), 0)
@@ -63,7 +80,11 @@ export default function CajaAmericano({
   }, [movimientos])
 
   // Mostrar más reciente primero en la tabla
-  const filasVisibles = [...filas].reverse()
+  // (se invierte el orden de los asientos, no el de las filas dentro de cada asiento)
+  const filasVisibles = useMemo(() => {
+    const porClave = new Map(filas.map((f) => [f.id, f]))
+    return [...grupos].reverse().flatMap((g) => g.filas.map((m) => porClave.get(m.id)!))
+  }, [grupos, filas])
 
   function resetForm() {
     setForm({
