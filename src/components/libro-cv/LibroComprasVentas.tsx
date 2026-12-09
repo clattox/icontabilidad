@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Loader2, Pencil, Search, X } from 'lucide-react'
 import { formatCLP, MESES, mensajeErrorGuardado } from '@/lib/utils'
-import { TASA_IVA, TIPOS_DOC, sumarTotales } from '@/lib/iva'
+import { TASA_IVA, TIPOS_DOC, FORMAS_PAGO, sumarTotales } from '@/lib/iva'
 import ExportButtons from '@/components/ExportButtons'
-import type { DocumentoCV, TipoDocumentoCV } from '@/types'
+import type { DocumentoCV, FormaPago, PlanCuenta, TipoDocumentoCV } from '@/types'
 
 const FORM_VACIO = {
   tipo: 'venta' as 'compra' | 'venta',
@@ -20,6 +20,13 @@ const FORM_VACIO = {
   exento: '',
   iva: '',
   total: '',
+  cuenta_id: '',
+  forma_pago: '' as FormaPago | '',
+}
+
+function nombreCuenta(cuentas: PlanCuenta[], id: string | null): string {
+  const c = cuentas.find((x) => x.id === id)
+  return c ? `${c.codigo} ${c.nombre}` : '—'
 }
 
 export default function LibroComprasVentas({
@@ -27,12 +34,14 @@ export default function LibroComprasVentas({
   periodoId,
   anio,
   documentos,
+  cuentas,
   mesInicial,
 }: {
   empresaId: string
   periodoId: string
   anio: number
   documentos: DocumentoCV[]
+  cuentas: PlanCuenta[]
   mesInicial: number
 }) {
   const router = useRouter()
@@ -89,6 +98,8 @@ export default function LibroComprasVentas({
       exento: String(doc.exento || ''),
       iva: String(doc.iva || ''),
       total: String(doc.total || ''),
+      cuenta_id: doc.cuenta_id ?? '',
+      forma_pago: doc.forma_pago ?? '',
     })
     setEditandoId(doc.id)
     setShowForm(doc.tipo)
@@ -128,6 +139,10 @@ export default function LibroComprasVentas({
       setError('Ingresa la fecha del documento')
       return
     }
+    if (!form.cuenta_id || !form.forma_pago) {
+      setError('Elige la cuenta y la forma de pago del documento')
+      return
+    }
     const neto = Number(form.neto) || 0
     const exento = Number(form.exento) || 0
     const iva = Number(form.iva) || 0
@@ -146,6 +161,8 @@ export default function LibroComprasVentas({
       exento,
       iva,
       total,
+      cuenta_id: form.cuenta_id,
+      forma_pago: form.forma_pago,
     }
 
     setLoading(true)
@@ -169,6 +186,8 @@ export default function LibroComprasVentas({
       d.folio ?? '',
       d.rut_contraparte ?? '',
       d.razon_social_contraparte ?? '',
+      nombreCuenta(cuentas, d.cuenta_id),
+      FORMAS_PAGO.find((f) => f.value === d.forma_pago)?.label ?? '',
       d.neto,
       d.exento,
       d.iva,
@@ -228,11 +247,11 @@ export default function LibroComprasVentas({
           filename={`libro-compras-ventas-${anio}-${mes}`}
           sheetName="Libro CV"
           data={[
-            ['Tipo', 'Fecha', 'Documento', 'Folio', 'RUT', 'Razón Social', 'Neto', 'Exento', 'IVA', 'Total'],
+            ['Tipo', 'Fecha', 'Documento', 'Folio', 'RUT', 'Razón Social', 'Cuenta', 'Forma de pago', 'Neto', 'Exento', 'IVA', 'Total'],
             ...ventas.map((d) => ['Venta', ...filaExport([d])[0]]),
-            ['Venta', '', '', '', '', 'Total Ventas', totalesVentas.neto, totalesVentas.exento, totalesVentas.iva, totalesVentas.total],
+            ['Venta', '', '', '', '', 'Total Ventas', '', '', totalesVentas.neto, totalesVentas.exento, totalesVentas.iva, totalesVentas.total],
             ...compras.map((d) => ['Compra', ...filaExport([d])[0]]),
-            ['Compra', '', '', '', '', 'Total Compras', totalesCompras.neto, totalesCompras.exento, totalesCompras.iva, totalesCompras.total],
+            ['Compra', '', '', '', '', 'Total Compras', '', '', totalesCompras.neto, totalesCompras.exento, totalesCompras.iva, totalesCompras.total],
           ]}
         />
       </div>
@@ -241,6 +260,7 @@ export default function LibroComprasVentas({
       <Seccion
         titulo="Ventas"
         docs={ventasFiltradas}
+        cuentas={cuentas}
         totales={totalesVentas}
         totalesSonDeTodoElMes={ventasFiltradas.length !== ventas.length}
         onAgregar={() => abrirForm('venta')}
@@ -257,6 +277,7 @@ export default function LibroComprasVentas({
           onCambiaNeto={onCambiaNeto}
           onCambiaTipoDoc={onCambiaTipoDoc}
           setForm={setForm}
+          cuentas={cuentas}
           onSubmit={guardar}
           onCancelar={cerrarForm}
         />
@@ -266,6 +287,7 @@ export default function LibroComprasVentas({
       <Seccion
         titulo="Compras"
         docs={comprasFiltradas}
+        cuentas={cuentas}
         totales={totalesCompras}
         totalesSonDeTodoElMes={comprasFiltradas.length !== compras.length}
         onAgregar={() => abrirForm('compra')}
@@ -282,6 +304,7 @@ export default function LibroComprasVentas({
           onCambiaNeto={onCambiaNeto}
           onCambiaTipoDoc={onCambiaTipoDoc}
           setForm={setForm}
+          cuentas={cuentas}
           onSubmit={guardar}
           onCancelar={cerrarForm}
         />
@@ -293,6 +316,7 @@ export default function LibroComprasVentas({
 function Seccion({
   titulo,
   docs,
+  cuentas,
   totales,
   totalesSonDeTodoElMes,
   onAgregar,
@@ -301,6 +325,7 @@ function Seccion({
 }: {
   titulo: string
   docs: DocumentoCV[]
+  cuentas: PlanCuenta[]
   totales: ReturnType<typeof sumarTotales>
   totalesSonDeTodoElMes?: boolean
   onAgregar: () => void
@@ -336,6 +361,8 @@ function Seccion({
                 <th className="px-3 py-2 font-medium">Documento</th>
                 <th className="px-3 py-2 font-medium">Folio</th>
                 <th className="px-3 py-2 font-medium">RUT / Razón Social</th>
+                <th className="px-3 py-2 font-medium">Cuenta</th>
+                <th className="px-3 py-2 font-medium">Forma de pago</th>
                 <th className="px-3 py-2 font-medium text-right">Neto</th>
                 <th className="px-3 py-2 font-medium text-right">Exento</th>
                 <th className="px-3 py-2 font-medium text-right">IVA</th>
@@ -363,6 +390,10 @@ function Seccion({
                       {d.razon_social_contraparte && (
                         <span className="text-muted"> · {d.razon_social_contraparte}</span>
                       )}
+                    </td>
+                    <td className="px-3 py-2.5 text-ink">{nombreCuenta(cuentas, d.cuenta_id)}</td>
+                    <td className="px-3 py-2.5 text-ink">
+                      {FORMAS_PAGO.find((f) => f.value === d.forma_pago)?.label ?? '—'}
                     </td>
                     <td className={`px-3 py-2.5 text-right tabular-nums ${esCredito ? 'text-danger' : 'text-ink'}`}>
                       {esCredito && '-'}
@@ -395,7 +426,7 @@ function Seccion({
                 )
               })}
               <tr className="bg-background">
-                <td className="px-5 py-2.5 font-semibold text-ink" colSpan={4}>
+                <td className="px-5 py-2.5 font-semibold text-ink" colSpan={6}>
                   Total {titulo}
                   {totalesSonDeTodoElMes && (
                     <span className="ml-1.5 font-normal text-muted">(mes completo, sin filtro)</span>
@@ -423,6 +454,7 @@ function FormDocumento({
   onCambiaNeto,
   onCambiaTipoDoc,
   setForm,
+  cuentas,
   onSubmit,
   onCancelar,
 }: {
@@ -433,6 +465,7 @@ function FormDocumento({
   onCambiaNeto: (v: string) => void
   onCambiaTipoDoc: (t: TipoDocumentoCV) => void
   setForm: React.Dispatch<React.SetStateAction<typeof FORM_VACIO>>
+  cuentas: PlanCuenta[]
   onSubmit: (e: React.FormEvent) => void
   onCancelar: () => void
 }) {
@@ -496,6 +529,38 @@ function FormDocumento({
             onChange={(e) => setForm((f) => ({ ...f, razon_social_contraparte: e.target.value }))}
             className={`w-full ${inputCls}`}
           />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[200px]">
+          <label className={labelCls}>Cuenta</label>
+          <select
+            value={form.cuenta_id}
+            onChange={(e) => setForm((f) => ({ ...f, cuenta_id: e.target.value }))}
+            className={`w-full ${inputCls}`}
+          >
+            <option value="">Elegir cuenta…</option>
+            {cuentas.filter((c) => c.activa || c.id === form.cuenta_id).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.codigo} {c.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>Forma de pago</label>
+          <select
+            value={form.forma_pago}
+            onChange={(e) => setForm((f) => ({ ...f, forma_pago: e.target.value as FormaPago }))}
+            className={inputCls}
+          >
+            <option value="">Elegir…</option>
+            {FORMAS_PAGO.map((fp) => (
+              <option key={fp.value} value={fp.value}>
+                {fp.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-3">

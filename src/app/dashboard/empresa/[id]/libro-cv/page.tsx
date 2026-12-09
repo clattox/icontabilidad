@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Upload } from 'lucide-react'
 import LibroComprasVentas from '@/components/libro-cv/LibroComprasVentas'
-import type { Empresa, Periodo, DocumentoCV } from '@/types'
+import type { Empresa, Periodo, DocumentoCV, PlanCuenta } from '@/types'
 
 export default async function LibroCVPage({
   params,
@@ -43,6 +43,12 @@ export default async function LibroCVPage({
     .from('documentos_cv')
     .select('*')
     .eq('periodo_id', periodoActivo.id)
+
+  const { data: cuentas } = await supabase
+    .from('plan_cuentas')
+    .select('*')
+    .eq('empresa_id', id)
+    .order('codigo')
 
   const emp = empresa as Empresa
   const hoy = new Date()
@@ -104,6 +110,7 @@ export default async function LibroCVPage({
         periodoId={periodoActivo.id}
         anio={periodoActivo.anio}
         documentos={(documentos as DocumentoCV[]) ?? []}
+        cuentas={(cuentas as PlanCuenta[] | null) ?? []}
         mesInicial={mesInicial}
       />
     </div>
