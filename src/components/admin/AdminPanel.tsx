@@ -48,7 +48,13 @@ export default function AdminPanel({
       body: JSON.stringify(body),
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data?.error || 'Ocurrió un error')
+    if (!res.ok) {
+      if (data?.requiere2fa) {
+        router.push(`/dashboard/perfil/verificar-2fa?next=/dashboard/admin`)
+        throw new Error('Verificación en dos pasos requerida')
+      }
+      throw new Error(data?.error || 'Ocurrió un error')
+    }
     return data
   }
 
