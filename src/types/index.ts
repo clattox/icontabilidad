@@ -39,6 +39,7 @@ export interface PlanCuenta {
   codigo: string
   nombre: string
   tipo: 'activo' | 'pasivo' | 'resultado' | 'orden'
+  naturaleza: 'ingreso' | 'gasto' | null
   activa: boolean
   created_at: string
 }

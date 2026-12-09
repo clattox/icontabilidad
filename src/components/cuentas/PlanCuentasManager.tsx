@@ -13,6 +13,11 @@ const TIPOS: { value: PlanCuenta['tipo']; label: string }[] = [
   { value: 'orden', label: 'Orden' },
 ]
 
+const NATURALEZAS: { value: 'ingreso' | 'gasto'; label: string }[] = [
+  { value: 'ingreso', label: 'Ingreso' },
+  { value: 'gasto', label: 'Gasto' },
+]
+
 export default function PlanCuentasManager({
   empresaId,
   cuentas,
@@ -27,7 +32,13 @@ export default function PlanCuentasManager({
   const [error, setError] = useState<string | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
   const [cambiandoTipoId, setCambiandoTipoId] = useState<string | null>(null)
-  const [form, setForm] = useState({ codigo: '', nombre: '', tipo: 'activo' as PlanCuenta['tipo'] })
+  const [cambiandoNaturalezaId, setCambiandoNaturalezaId] = useState<string | null>(null)
+  const [form, setForm] = useState({
+    codigo: '',
+    nombre: '',
+    tipo: 'activo' as PlanCuenta['tipo'],
+    naturaleza: 'ingreso' as 'ingreso' | 'gasto',
+  })
 
   async function crear(e: React.FormEvent) {
     e.preventDefault()
@@ -42,6 +53,7 @@ export default function PlanCuentasManager({
       codigo: form.codigo.trim(),
       nombre: form.nombre.trim(),
       tipo: form.tipo,
+      naturaleza: form.tipo === 'resultado' ? form.naturaleza : null,
       activa: true,
     })
     setLoading(false)
@@ -49,7 +61,7 @@ export default function PlanCuentasManager({
       setError(err.message.includes('duplicate') ? 'Ya existe una cuenta con ese código' : err.message)
       return
     }
-    setForm({ codigo: '', nombre: '', tipo: 'activo' })
+    setForm({ codigo: '', nombre: '', tipo: 'activo', naturaleza: 'ingreso' })
     setShowForm(false)
     router.refresh()
   }
@@ -64,8 +76,23 @@ export default function PlanCuentasManager({
   async function cambiarTipo(c: PlanCuenta, nuevoTipo: PlanCuenta['tipo']) {
     if (nuevoTipo === c.tipo) return
     setCambiandoTipoId(c.id)
-    await supabase.from('plan_cuentas').update({ tipo: nuevoTipo }).eq('id', c.id)
+    await supabase
+      .from('plan_cuentas')
+      .update({
+        tipo: nuevoTipo,
+        // Si deja de ser 'resultado' la naturaleza no aplica; si pasa a serlo, parte en 'ingreso'
+        naturaleza: nuevoTipo === 'resultado' ? (c.naturaleza ?? 'ingreso') : null,
+      })
+      .eq('id', c.id)
     setCambiandoTipoId(null)
+    router.refresh()
+  }
+
+  async function cambiarNaturaleza(c: PlanCuenta, nuevaNaturaleza: 'ingreso' | 'gasto') {
+    if (nuevaNaturaleza === c.naturaleza) return
+    setCambiandoNaturalezaId(c.id)
+    await supabase.from('plan_cuentas').update({ naturaleza: nuevaNaturaleza }).eq('id', c.id)
+    setCambiandoNaturalezaId(null)
     router.refresh()
   }
 
@@ -123,6 +150,22 @@ export default function PlanCuentasManager({
               ))}
             </select>
           </div>
+          {form.tipo === 'resultado' && (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-500">Naturaleza</label>
+              <select
+                value={form.naturaleza}
+                onChange={(e) => setForm((f) => ({ ...f, naturaleza: e.target.value as 'ingreso' | 'gasto' }))}
+                className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+              >
+                {NATURALEZAS.map((n) => (
+                  <option key={n.value} value={n.value}>
+                    {n.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <button
             type="submit"
             disabled={loading}
@@ -152,6 +195,21 @@ export default function PlanCuentasManager({
                     </td>
                     <td className="px-5 py-2.5 text-right">
                       <div className="flex items-center justify-end gap-3">
+                        {c.tipo === 'resultado' && (
+                          <select
+                            value={c.naturaleza ?? 'ingreso'}
+                            disabled={cambiandoNaturalezaId === c.id}
+                            onChange={(e) => cambiarNaturaleza(c, e.target.value as 'ingreso' | 'gasto')}
+                            className="rounded-lg border border-gray-200 px-2 py-1 text-xs text-gray-600"
+                            title="Ingreso o Gasto (determina si aparece en el Balance como Ingreso o Egreso)"
+                          >
+                            {NATURALEZAS.map((n) => (
+                              <option key={n.value} value={n.value}>
+                                {n.label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                         <select
                           value={c.tipo}
                           disabled={cambiandoTipoId === c.id}

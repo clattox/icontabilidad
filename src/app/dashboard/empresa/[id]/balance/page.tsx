@@ -58,24 +58,28 @@ export default async function BalancePage({
   const todasCuentas = (cuentas as PlanCuenta[]) ?? []
   const todosMovimientos = (movimientos as Movimiento[]) ?? []
 
+  // Las cuentas de tipo 'resultado' se clasifican por su campo `naturaleza`
+  // (Ingreso o Gasto). Las cuentas sin clasificar (naturaleza null, datos
+  // antiguos) se tratan como Ingreso por compatibilidad: el usuario debe
+  // reclasificarlas en Plan de Cuentas si corresponden a un gasto.
   const lineasIngreso = todasCuentas
-    .filter((c) => c.tipo === 'resultado')
+    .filter((c) => c.tipo === 'resultado' && (c.naturaleza ?? 'ingreso') === 'ingreso')
     .map((c) => ({
       cuenta: c,
       total: todosMovimientos
         .filter((m) => m.cuenta_id === c.id)
-        .reduce((acc, m) => acc + (m.debe || 0), 0),
+        .reduce((acc, m) => acc + (m.debe || 0) - (m.haber || 0), 0),
     }))
     .filter((l) => l.total > 0)
     .sort((a, b) => b.total - a.total)
 
   const lineasEgreso = todasCuentas
-    .filter((c) => c.tipo === 'resultado')
+    .filter((c) => c.tipo === 'resultado' && c.naturaleza === 'gasto')
     .map((c) => ({
       cuenta: c,
       total: todosMovimientos
         .filter((m) => m.cuenta_id === c.id)
-        .reduce((acc, m) => acc + (m.haber || 0), 0),
+        .reduce((acc, m) => acc + (m.debe || 0) - (m.haber || 0), 0),
     }))
     .filter((l) => l.total > 0)
     .sort((a, b) => b.total - a.total)
