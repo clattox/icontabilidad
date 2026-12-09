@@ -4,11 +4,23 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { formatCLP, mensajeErrorGuardado } from '@/lib/utils'
-import { leerHojas, parsearLibroCV, type ResultadoParseoCV } from '@/lib/excelImportCV'
+import {
+  leerHojas,
+  parsearLibroCV,
+  parsearResumenVentasSII,
+  detectarMesDesdeNombreArchivo,
+  type ResultadoParseoCV,
+} from '@/lib/excelImportCV'
 import { TIPOS_DOC } from '@/lib/iva'
 import { Upload, FileSpreadsheet, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
 
 type Paso = 'subir' | 'revisar' | 'importando' | 'listo'
+type ModoImportacion = 'detallado' | 'resumenVentasSII'
+
+const MESES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+]
 
 export default function ImportarLibroCV({
   empresaId,
@@ -23,10 +35,12 @@ export default function ImportarLibroCV({
   const supabase = createClient()
 
   const [paso, setPaso] = useState<Paso>('subir')
+  const [modo, setModo] = useState<ModoImportacion>('detallado')
   const [archivo, setArchivo] = useState<File | null>(null)
   const [hojas, setHojas] = useState<string[]>([])
   const [hojaSeleccionada, setHojaSeleccionada] = useState('')
   const [tipoForzado, setTipoForzado] = useState<'auto' | 'compra' | 'venta'>('auto')
+  const [mesResumen, setMesResumen] = useState<number>(new Date().getMonth() + 1)
   const [resultado, setResultado] = useState<ResultadoParseoCV | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
@@ -35,6 +49,8 @@ export default function ImportarLibroCV({
   async function onArchivoSeleccionado(f: File) {
     setError(null)
     setArchivo(f)
+    const mesDetectado = detectarMesDesdeNombreArchivo(f.name)
+    if (mesDetectado) setMesResumen(mesDetectado)
     try {
       const nombres = await leerHojas(f)
       setHojas(nombres)
@@ -49,12 +65,15 @@ export default function ImportarLibroCV({
     setError(null)
     setCargando(true)
     try {
-      const res = await parsearLibroCV(
-        archivo,
-        hojaSeleccionada,
-        anio,
-        tipoForzado === 'auto' ? undefined : tipoForzado
-      )
+      const res =
+        modo === 'resumenVentasSII'
+          ? await parsearResumenVentasSII(archivo, hojaSeleccionada, anio, mesResumen)
+          : await parsearLibroCV(
+              archivo,
+              hojaSeleccionada,
+              anio,
+              tipoForzado === 'auto' ? undefined : tipoForzado
+            )
       if (res.filas.length === 0) {
         setError('No se detectaron filas con montos en esta hoja.')
         setCargando(false)
@@ -126,18 +145,44 @@ export default function ImportarLibroCV({
         <div className="rounded-card border border-dashed border-border bg-surface p-8 text-center">
           <Upload className="mx-auto mb-3 h-8 w-8 text-muted" />
           <p className="mb-1 font-medium text-ink">Sube tu planilla de Compras y Ventas</p>
+
+          <div className="mx-auto mb-4 max-w-md text-left">
+            <label className="mb-1 block text-sm font-medium text-ink">Tipo de archivo</label>
+            <select
+              value={modo}
+              onChange={(e) => setModo(e.target.value as ModoImportacion)}
+              className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <option value="detallado">Planilla detallada (una fila por documento)</option>
+              <option value="resumenVentasSII">Resumen mensual de Ventas del SII (totales por tipo de documento)</option>
+            </select>
+          </div>
+
           <p className="mb-4 text-sm text-muted max-w-md mx-auto">
-            Funciona con una planilla simple: una fila de encabezado con columnas como{' '}
-            <strong>Fecha, Tipo, Tipo Documento, Folio, RUT, Razón Social, Neto, Exento, IVA, Total</strong>.
-            El orden de las columnas no importa.
+            {modo === 'detallado' ? (
+              <>
+                Funciona con una planilla simple: una fila de encabezado con columnas como{' '}
+                <strong>Fecha, Tipo, Tipo Documento, Folio, RUT, Razón Social, Neto, Exento, IVA, Total</strong>.
+                El orden de las columnas no importa. También reconoce el export &quot;Descargar Detalles&quot;
+                de Compras del SII.
+              </>
+            ) : (
+              <>
+                Para el resumen que entrega el SII cuando las Ventas no tienen detalle por documento
+                (columnas <strong>Tipo Documento, Total Documentos, Monto Exento, Monto Neto, Monto IVA, Monto Total</strong>).
+                Cada fila se registrará como un documento agregado por tipo, fechado el último día del mes.
+              </>
+            )}
           </p>
+
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover
             focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
             <FileSpreadsheet className="h-4 w-4" />
             Elegir archivo
             <input
               type="file"
-              accept=".xlsx,.xlsm,.xls"
+              accept=".xlsx,.xlsm,.xls,.csv"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0]
@@ -168,21 +213,41 @@ export default function ImportarLibroCV({
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-ink">
-                  Si la hoja no tiene columna &quot;Tipo&quot;, ¿son todas Compras o todas Ventas?
-                </label>
-                <select
-                  value={tipoForzado}
-                  onChange={(e) => setTipoForzado(e.target.value as 'auto' | 'compra' | 'venta')}
-                  className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
-                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
-                >
-                  <option value="auto">Detectar desde la columna Tipo</option>
-                  <option value="compra">Todas son Compras</option>
-                  <option value="venta">Todas son Ventas</option>
-                </select>
-              </div>
+              {modo === 'detallado' ? (
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-ink">
+                    Si la hoja no tiene columna &quot;Tipo&quot;, ¿son todas Compras o todas Ventas?
+                  </label>
+                  <select
+                    value={tipoForzado}
+                    onChange={(e) => setTipoForzado(e.target.value as 'auto' | 'compra' | 'venta')}
+                    className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                  >
+                    <option value="auto">Detectar desde la columna Tipo</option>
+                    <option value="compra">Todas son Compras</option>
+                    <option value="venta">Todas son Ventas</option>
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-ink">
+                    ¿De qué mes es este resumen?
+                  </label>
+                  <select
+                    value={mesResumen}
+                    onChange={(e) => setMesResumen(Number(e.target.value))}
+                    className="w-full rounded-control border border-border bg-surface text-ink px-3 py-2 text-sm
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+                  >
+                    {MESES.map((nombre, idx) => (
+                      <option key={nombre} value={idx + 1}>
+                        {nombre} {anio}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <button
                 onClick={analizar}
                 disabled={cargando}

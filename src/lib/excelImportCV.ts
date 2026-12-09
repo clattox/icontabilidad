@@ -216,3 +216,124 @@ export async function parsearLibroCV(
 
   return { hoja: nombreHoja, filaEncabezado: filaEncabezadoIdx + 1, filas: filasDatos }
 }
+
+// Encabezados del resumen mensual de Ventas que entrega el SII (Registro de
+// Compras y Ventas, pestaña Ventas) cuando no hay detalle por documento: una
+// fila por tipo de documento con los totales acumulados del mes.
+const ALIASES_RESUMEN_VENTAS: Record<string, string[]> = {
+  etiqueta: ['tipo documento'],
+  exento: ['monto exento'],
+  neto: ['monto neto'],
+  iva: ['monto iva'],
+  total: ['monto total'],
+}
+
+function codigoDesdeEtiqueta(etiqueta: string): string | null {
+  return etiqueta.match(/\((\d+)\)\s*$/)?.[1] ?? null
+}
+
+function ultimoDiaMes(anio: number, mes: number): string {
+  const ultimoDia = new Date(anio, mes, 0).getDate()
+  return `${anio}-${String(mes).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`
+}
+
+/** Intenta adivinar el mes (1-12) a partir de un nombre de archivo tipo
+ * RCV_RESUMEN_VENTA_12345678-9_202612.csv (año+mes al final, formato AAAAMM). */
+export function detectarMesDesdeNombreArchivo(nombreArchivo: string): number | null {
+  // Se busca al final del nombre (antes de la extensión) para no confundirse
+  // con el RUT u otros números que el SII incluye en medio del nombre.
+  const sinExtension = nombreArchivo.replace(/\.[^.]+$/, '')
+  const m = sinExtension.match(/(\d{4})(\d{2})$/)
+  if (!m) return null
+  const mes = Number(m[2])
+  return mes >= 1 && mes <= 12 ? mes : null
+}
+
+/**
+ * Parsea el resumen mensual de Ventas del SII: una fila por tipo de documento
+ * (ej. "Total Oper. del mes Boleta Electr.(39)") con los totales del período,
+ * sin detalle por documento individual (el SII no entrega ese detalle para
+ * documentos que el propio contribuyente emite). Cada fila del resumen se
+ * registra como un único documento agregado, fechado el último día del mes
+ * indicado, ya que para el IVA débito fiscal y los totales del período el
+ * detalle documento por documento no agrega información que el resumen no
+ * tenga.
+ */
+export async function parsearResumenVentasSII(
+  file: File,
+  nombreHoja: string,
+  anio: number,
+  mes: number
+): Promise<ResultadoParseoCV> {
+  const buf = await file.arrayBuffer()
+  const wb = XLSX.read(buf, { type: 'array', cellDates: false })
+  const ws = wb.Sheets[nombreHoja]
+  if (!ws) throw new Error(`La hoja "${nombreHoja}" no existe en el archivo`)
+
+  const filas: unknown[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true })
+
+  let filaEncabezadoIdx = -1
+  let columnas: Record<string, number> = {}
+  for (let i = 0; i < Math.min(filas.length, 10); i++) {
+    const fila = filas[i] ?? []
+    const mapa: Record<string, number> = {}
+    for (let col = 0; col < fila.length; col++) {
+      const celda = fila[col]
+      if (typeof celda !== 'string' || !celda.trim()) continue
+      const norm = normalizar(celda)
+      for (const [campo, alias] of Object.entries(ALIASES_RESUMEN_VENTAS)) {
+        if (mapa[campo] !== undefined) continue
+        if (alias.some((a) => norm === a)) mapa[campo] = col
+      }
+    }
+    if (mapa.etiqueta !== undefined && (mapa.neto !== undefined || mapa.total !== undefined)) {
+      filaEncabezadoIdx = i
+      columnas = mapa
+      break
+    }
+  }
+
+  if (filaEncabezadoIdx === -1) {
+    throw new Error(
+      'No se encontró una fila de encabezado reconocible. Este importador espera el resumen del SII con columnas "Tipo Documento", "Monto Neto", "Monto IVA" y "Monto Total".'
+    )
+  }
+
+  const fecha = ultimoDiaMes(anio, mes)
+  const filasDatos: FilaLibroCV[] = []
+  for (let i = filaEncabezadoIdx + 1; i < filas.length; i++) {
+    const row = filas[i]
+    if (!row || row.every((c) => c == null || c === '')) continue
+
+    const etiquetaRaw = columnas.etiqueta !== undefined ? row[columnas.etiqueta] : null
+    const etiqueta = etiquetaRaw != null ? String(etiquetaRaw).trim() : ''
+    if (!etiqueta) continue
+
+    const codigo = codigoDesdeEtiqueta(etiqueta)
+    const tipoDoc = (codigo && CODIGOS_SII_TIPO_DOC[codigo]) || detectarTipoDoc(etiqueta)
+
+    const neto = columnas.neto !== undefined ? numero(row[columnas.neto]) : 0
+    const exento = columnas.exento !== undefined ? numero(row[columnas.exento]) : 0
+    const iva = columnas.iva !== undefined ? numero(row[columnas.iva]) : 0
+    const total = columnas.total !== undefined ? numero(row[columnas.total]) : neto + exento + iva
+
+    if (neto === 0 && exento === 0 && iva === 0 && total === 0) continue
+
+    filasDatos.push({
+      filaExcel: i + 1,
+      fecha,
+      tipo: 'venta',
+      tipoDoc,
+      folio: null,
+      rut: null,
+      razonSocial: `Resumen mensual SII — ${etiqueta}`,
+      neto,
+      exento,
+      iva,
+      total,
+      valido: true,
+    })
+  }
+
+  return { hoja: nombreHoja, filaEncabezado: filaEncabezadoIdx + 1, filas: filasDatos }
+}
