@@ -154,12 +154,15 @@ export default function Landing() {
             />
             <span className="text-sm text-muted">iContabilidad, un producto de ClauNet</span>
           </div>
-          <nav className="flex items-center gap-5" aria-label="Acceso">
+          <nav className="flex items-center gap-5" aria-label="Enlaces del pie de página">
             <Link href="/auth/login" className={ENLACE}>
               Iniciar sesión
             </Link>
             <Link href="/auth/register" className={ENLACE}>
               Crear cuenta
+            </Link>
+            <Link href="/privacidad" className={ENLACE}>
+              Privacidad
             </Link>
           </nav>
         </div>

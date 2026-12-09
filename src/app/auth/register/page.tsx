@@ -152,6 +152,13 @@ export default function RegisterPage() {
         <p className="text-center text-xs text-gray-400 mt-6">
           Prueba gratis por 30 días: hasta 3 empresas · Sin tarjeta de crédito
         </p>
+        <p className="text-center text-xs text-gray-500 mt-2">
+          Al crear tu cuenta, tus datos se tratan según nuestra{' '}
+          <Link href="/privacidad" className="underline hover:text-gray-700">
+            política de privacidad
+          </Link>
+          .
+        </p>
       </div>
     </div>
   )
