@@ -100,7 +100,7 @@ export default async function LibroCVPage({
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             <Upload className="h-3.5 w-3.5" />
-            Importar Excel
+            Importar archivos del SII (compras y ventas)
           </Link>
         </div>
       </div>
