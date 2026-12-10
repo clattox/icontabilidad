@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { AlertTriangle, Plus, Loader2, Pencil, Search, X } from 'lucide-react'
@@ -112,6 +112,20 @@ export default function LibroComprasVentas({
   const ventasFiltradas = useMemo(() => ventas.filter(coincide), [ventas, terminoBusqueda])
   const totalesCompras = useMemo(() => sumarTotales(compras), [compras])
   const totalesVentas = useMemo(() => sumarTotales(ventas), [ventas])
+
+  // El formulario se abre al final de su sección, debajo de la tabla: con muchos documentos queda fuera
+  // de pantalla y "Editar" parece no hacer nada. Al abrirlo (o al cambiar de documento) lo llevamos a la vista.
+  useEffect(() => {
+    if (!showForm) return
+    const id = requestAnimationFrame(() => {
+      const el = document.getElementById('form-documento-cv')
+      if (!el) return
+      const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' })
+      el.querySelector<HTMLElement>('select, input')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [showForm, editandoId])
 
   function abrirForm(tipo: 'compra' | 'venta') {
     setForm({ ...FORM_VACIO, tipo, fecha: `${anio}-${String(mes).padStart(2, '0')}-01` })
@@ -558,6 +572,7 @@ function FormDocumento({
   const labelCls = 'mb-1 block text-xs font-medium text-muted'
   return (
     <form
+      id="form-documento-cv"
       onSubmit={onSubmit}
       className="rounded-card border border-border bg-surface p-4 space-y-3 print:hidden"
     >
