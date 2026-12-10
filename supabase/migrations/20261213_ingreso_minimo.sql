@@ -5,6 +5,11 @@
 -- Opcional: sin esta fila la app usa el valor de respaldo del código (el mismo).
 -- Ejecutar manualmente en Supabase SQL Editor.
 
+-- La columna era numeric(10,4) (máx. 999.999): no cabían montos en pesos como 1.478.539.
+alter table public.parametros_tributarios alter column valor type numeric(14,4);
+alter table public.parametros_log alter column valor_anterior type numeric(14,4);
+alter table public.parametros_log alter column valor_nuevo type numeric(14,4);
+
 insert into public.parametros_tributarios (codigo, valor, vigente_desde, nota) values
   ('ingreso_minimo', 553553, '2026-05-01', 'Tramo mayores de 18 y hasta 65 años. Fuente: Dirección del Trabajo (Ley N° 21.830)')
 on conflict (codigo) do nothing;
