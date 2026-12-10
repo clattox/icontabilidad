@@ -1,16 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
+import type { TurnstileInstance } from '@marsidev/react-turnstile'
+import { CaptchaTurnstile, CAPTCHA_ACTIVO } from '@/components/auth/CaptchaTurnstile'
 
 export default function RecuperarPage() {
   const [email, setEmail] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [captchaToken, setCaptchaToken] = useState<string | undefined>()
+  const captchaRef = useRef<TurnstileInstance>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -20,8 +24,11 @@ export default function RecuperarPage() {
     const supabase = createClient()
     const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/api/auth/callback?next=/auth/actualizar-password`,
+      captchaToken,
     })
     setEnviando(false)
+    captchaRef.current?.reset()
+    setCaptchaToken(undefined)
 
     // Si Supabase limita los envíos, avisamos. Cualquier otro caso se muestra
     // igual que un éxito, para no revelar qué correos tienen cuenta.
@@ -85,9 +92,11 @@ export default function RecuperarPage() {
                 </div>
               )}
 
+              <CaptchaTurnstile ref={captchaRef} onToken={setCaptchaToken} />
+
               <button
                 type="submit"
-                disabled={enviando}
+                disabled={enviando || (CAPTCHA_ACTIVO && !captchaToken)}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400
                   text-white font-medium py-2.5 px-4 rounded-lg text-sm
                   transition-colors flex items-center justify-center gap-2 mt-2"

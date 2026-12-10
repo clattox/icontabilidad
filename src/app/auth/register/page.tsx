@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
+import type { TurnstileInstance } from '@marsidev/react-turnstile'
+import { CaptchaTurnstile, CAPTCHA_ACTIVO } from '@/components/auth/CaptchaTurnstile'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -14,6 +16,8 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | undefined>()
+  const captchaRef = useRef<TurnstileInstance>(null)
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
@@ -32,12 +36,15 @@ export default function RegisterPage() {
       password,
       options: {
         data: { nombre },
+        captchaToken,
       },
     })
 
     if (error) {
       setError(error.message)
       setLoading(false)
+      captchaRef.current?.reset()
+      setCaptchaToken(undefined)
       return
     }
 
@@ -123,9 +130,11 @@ export default function RegisterPage() {
               </div>
             )}
 
+            <CaptchaTurnstile ref={captchaRef} onToken={setCaptchaToken} />
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || (CAPTCHA_ACTIVO && !captchaToken)}
               className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400
                 text-white font-medium py-2.5 px-4 rounded-lg text-sm
                 transition-colors flex items-center justify-center gap-2 mt-2"
