@@ -44,7 +44,13 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  if (user && request.nextUrl.pathname.startsWith('/auth')) {
+  // /auth/actualizar-password debe ser accesible con sesión: el enlace de
+  // recuperación inicia sesión y luego aterriza ahí para elegir la clave nueva.
+  if (
+    user &&
+    request.nextUrl.pathname.startsWith('/auth') &&
+    !request.nextUrl.pathname.startsWith('/auth/actualizar-password')
+  ) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)
