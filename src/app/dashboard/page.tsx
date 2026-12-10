@@ -6,8 +6,6 @@ import { formatCLP, MESES } from '@/lib/utils'
 import { calcularF29Anual, proximoVencimientoF29 } from '@/lib/iva'
 import type { Empresa, Perfil, Periodo, DocumentoCV, PagoCV } from '@/types'
 
-const PLAN_MAX: Record<string, number> = { free: 2, basico: 10, pro: 999 }
-
 interface Pendiente {
   texto: string
   /** 'aviso' = requiere acción; 'info' = conviene revisar */

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Power, Pencil, KeyRound, Trash2, Loader2, X, AlertTriangle } from 'lucide-react'
 import { perfilBloqueado, diasDesde } from '@/lib/utils'
 import type { Perfil, Plan } from '@/types'
+import { EMPRESAS_POR_PLAN } from '@/lib/planes'
 
 const PLAN_LABEL: Record<string, string> = {
   trial: 'Prueba',
@@ -224,7 +225,11 @@ export default function AdminPanel({
                     <span className="block text-muted mb-1">Plan</span>
                     <select
                       value={form.plan}
-                      onChange={(e) => setForm((f) => ({ ...f, plan: e.target.value as Plan }))}
+                      onChange={(e) => {
+                        const plan = e.target.value as Plan
+                        // Al cambiar de plan se sugiere el límite de empresas de ese plan (editable abajo)
+                        setForm((f) => ({ ...f, plan, max_empresas: EMPRESAS_POR_PLAN[plan] }))
+                      }}
                       className="w-full border border-border rounded-control px-3 py-2 bg-surface text-ink text-sm
                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                     >
@@ -255,6 +260,9 @@ export default function AdminPanel({
                       className="w-full border border-border rounded-control px-3 py-2 bg-surface text-ink text-sm
                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                     />
+                    <span className="block text-xs text-muted mt-1">
+                      Sugerido para {PLAN_LABEL[form.plan]}: {EMPRESAS_POR_PLAN[form.plan]}
+                    </span>
                   </label>
                   <div className="sm:col-span-3 flex justify-end">
                     <button
