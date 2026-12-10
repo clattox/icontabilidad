@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const FOCO =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]'
 const ENLACE = `font-medium text-brand underline underline-offset-4 hover:text-brand-hover ${FOCO}`
-const CORREO = 'clattox@gmail.com'
+const CORREO = 'claudio@claunet.cl'
 const ACTUALIZADA = '9 de diciembre de 2026'
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {

@@ -79,4 +79,4 @@ Estos términos se rigen por las leyes de Chile.
 
 ## 14. Contacto
 
-Para consultas sobre estos términos, escribe a clattox@gmail.com. **[DECISIÓN]** ¿Se prefiere un correo propio del dominio?
+Para consultas sobre estos términos, escribe a claudio@claunet.cl.
