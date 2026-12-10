@@ -284,6 +284,21 @@ export default function ImportarLibroCV({
             />
           </label>
 
+          <p className="mt-3 text-sm text-muted">
+            ¿Aún no tienes el archivo?{' '}
+            <a
+              href="https://www.sii.cl"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand underline underline-offset-2 hover:text-brand-hover
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              Ir al SII
+              <span className="sr-only"> (se abre en una pestaña nueva)</span>
+            </a>{' '}
+            y descárgalo desde el Registro de Compras y Ventas.
+          </p>
+
           {archivo && hojas.length > 0 && (
             <div className="mt-6 border-t border-border pt-6 text-left space-y-4">
               <div>

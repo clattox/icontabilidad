@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { cargarParametros } from '@/lib/parametros'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Upload } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Upload } from 'lucide-react'
 import LibroComprasVentas from '@/components/libro-cv/LibroComprasVentas'
 import type { Empresa, Periodo, DocumentoCV, PlanCuenta } from '@/types'
 
@@ -117,6 +117,18 @@ export default async function LibroCVPage({
             <Upload className="h-3.5 w-3.5" />
             Importar ventas del SII
           </Link>
+          <a
+            href="https://www.sii.cl"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
+              hover:bg-background active:bg-border/30 transition-colors
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Ir al SII
+            <span className="sr-only"> (se abre en una pestaña nueva)</span>
+          </a>
         </div>
       </div>
 
