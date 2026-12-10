@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { requireSuperusuario } from '@/lib/admin-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import AdminPanel from '@/components/admin/AdminPanel'
+import RegistroPanel from '@/components/admin/RegistroPanel'
+import { leerEstadoRegistro } from '@/lib/registro'
 import type { Perfil } from '@/types'
 
 export default async function AdminPage() {
@@ -12,6 +14,10 @@ export default async function AdminPage() {
     admin.from('perfiles').select('*').order('created_at', { ascending: false }),
     admin.from('empresas').select('contador_id'),
   ])
+
+  const registro = await leerEstadoRegistro(admin)
+  // ¿existe la tabla? (si no, leerEstadoRegistro devuelve el estado por defecto sin fecha)
+  const { error: errTabla } = await admin.from('registro_config').select('id', { head: true, count: 'exact' })
 
   const empresasPorContador: Record<string, number> = {}
   for (const e of empresas ?? []) {
@@ -32,6 +38,14 @@ export default async function AdminPage() {
       >
         Parámetros tributarios y UF/UTM
       </Link>
+      <RegistroPanel
+        disponible={!errTabla}
+        abierto={registro.abierto}
+        maxCuentasPrueba={registro.maxCuentasPrueba}
+        mensaje={registro.mensaje ?? ''}
+        enPrueba={registro.enPrueba}
+        puedeRegistrarse={registro.puedeRegistrarse}
+      />
       <AdminPanel perfiles={(perfiles as Perfil[]) ?? []} empresasPorContador={empresasPorContador} />
     </div>
   )

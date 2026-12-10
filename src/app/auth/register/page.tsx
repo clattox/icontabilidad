@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -18,6 +18,21 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | undefined>()
   const captchaRef = useRef<TurnstileInstance>(null)
+  const [cerrado, setCerrado] = useState<string | null>(null)
+
+  async function consultarCierre(): Promise<string | null> {
+    try {
+      const res = await fetch('/api/registro/estado', { cache: 'no-store' })
+      const data = await res.json()
+      return data && data.abierto === false ? (data.mensaje as string) : null
+    } catch {
+      return null
+    }
+  }
+
+  useEffect(() => {
+    consultarCierre().then(setCerrado)
+  }, [])
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
@@ -41,7 +56,14 @@ export default function RegisterPage() {
     })
 
     if (error) {
-      setError(error.message)
+      // Si el registro está cerrado o sin cupos, Supabase solo responde un error genérico:
+      // consultamos el estado para mostrar un mensaje claro.
+      const cierre = await consultarCierre()
+      if (cierre) {
+        setCerrado(cierre)
+      } else {
+        setError(error.message)
+      }
       setLoading(false)
       captchaRef.current?.reset()
       setCaptchaToken(undefined)
@@ -74,6 +96,11 @@ export default function RegisterPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <h2 className="text-xl font-semibold text-gray-900 mb-6">Crear cuenta</h2>
 
+          {cerrado ? (
+            <div role="status" className="bg-amber-50 border border-amber-200 text-amber-900 text-sm px-3.5 py-3 rounded-lg">
+              {cerrado}
+            </div>
+          ) : (
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -149,6 +176,7 @@ export default function RegisterPage() {
               )}
             </button>
           </form>
+          )}
 
           <p className="text-center text-sm text-gray-500 mt-6">
             ¿Ya tienes cuenta?{' '}
