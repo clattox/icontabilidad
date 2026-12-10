@@ -68,6 +68,7 @@ export type TipoDocumentoCV =
   | 'factura'
   | 'factura_exenta'
   | 'boleta'
+  | 'boleta_honorarios'
   | 'nota_credito'
   | 'nota_debito'
   | 'otro'

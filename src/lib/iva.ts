@@ -14,6 +14,7 @@ export const TIPOS_DOC: { value: TipoDocumentoCV; label: string }[] = [
   { value: 'factura', label: 'Factura' },
   { value: 'factura_exenta', label: 'Factura exenta' },
   { value: 'boleta', label: 'Boleta' },
+  { value: 'boleta_honorarios', label: 'Boleta de honorarios' },
   { value: 'nota_credito', label: 'Nota de crédito' },
   { value: 'nota_debito', label: 'Nota de débito' },
   { value: 'otro', label: 'Otro' },

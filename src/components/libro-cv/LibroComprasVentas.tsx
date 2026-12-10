@@ -163,7 +163,7 @@ export default function LibroComprasVentas({
 
   function onCambiaNeto(valor: string) {
     const neto = Number(valor) || 0
-    const esExenta = form.tipo_doc === 'factura_exenta'
+    const esExenta = (form.tipo_doc === 'factura_exenta' || form.tipo_doc === 'boleta_honorarios')
     const iva = esExenta ? 0 : Math.round(neto * tasaIva)
     const exento = esExenta ? neto : Number(form.exento) || 0
     const netoFinal = esExenta ? 0 : neto
@@ -565,7 +565,7 @@ function FormDocumento({
   onSubmit: (e: React.FormEvent) => void
   onCancelar: () => void
 }) {
-  const esExenta = form.tipo_doc === 'factura_exenta'
+  const esExenta = (form.tipo_doc === 'factura_exenta' || form.tipo_doc === 'boleta_honorarios')
   const inputCls =
     'rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm transition-colors ' +
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]'

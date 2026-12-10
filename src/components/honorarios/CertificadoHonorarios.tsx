@@ -58,8 +58,8 @@ export default function CertificadoHonorarios({
     return (
       <div className="bg-surface rounded-card border border-border text-center py-16">
         <p className="text-muted text-sm">
-          Aún no hay documentos tipo &quot;Factura exenta&quot; (honorarios) registrados como compra en el
-          Libro de Compras y Ventas.
+          Aún no hay documentos tipo &quot;Boleta de honorarios&quot; registrados como compra en el
+          Libro de Compras y Ventas. Regístralos allí con ese tipo de documento y aparecerán aquí.
         </p>
       </div>
     )
@@ -70,7 +70,7 @@ export default function CertificadoHonorarios({
       <div className="flex items-start gap-2 rounded-card border border-warning/25 bg-warning/[0.08] p-4 text-sm text-warning print:hidden">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          Este certificado se genera a partir de los documentos tipo &quot;Factura exenta&quot; registrados
+          Este certificado se genera a partir de los documentos tipo &quot;Boleta de honorarios&quot; registrados
           como compra en el Libro de Compras y Ventas. La tasa de retención es editable — verifica el
           porcentaje vigente en sii.cl antes de emitir el certificado, ya que cambia cada año.
         </span>

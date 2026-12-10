@@ -35,7 +35,7 @@ export default async function HonorariosPage({
     .select('*')
     .eq('empresa_id', id)
     .eq('tipo', 'compra')
-    .eq('tipo_doc', 'factura_exenta')
+    .eq('tipo_doc', 'boleta_honorarios')
 
   const documentosConAnio = ((documentos as DocumentoCV[]) ?? [])
     .map((d) => ({ ...d, anio: periodoIdAAnio.get(d.periodo_id) ?? 0 }))
@@ -58,7 +58,7 @@ export default async function HonorariosPage({
       <div className="mb-6 print:hidden">
         <h1 className="text-display font-semibold text-ink">Certificado de Honorarios</h1>
         <p className="text-muted text-sm mt-1">
-          Genera un certificado de honorarios pagados a partir del Libro de Compras y Ventas
+          Genera un certificado de honorarios pagados a partir de las boletas de honorarios registradas en el Libro de Compras y Ventas
         </p>
       </div>
 
