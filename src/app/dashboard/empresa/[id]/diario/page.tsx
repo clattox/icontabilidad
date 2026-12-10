@@ -50,7 +50,18 @@ export default async function LibroDiarioPage({
     .order('created_at', { ascending: true })
 
   const emp = empresa as Empresa
-  const todosMovimientos = (movimientos as MovimientoConCuenta[] | null) ?? []
+  // Orden estable: fecha, comprobante (para que las líneas de un mismo asiento queden juntas),
+  // luego Debe antes que Haber. Así el libro se ve igual siempre, también tras restaurar un respaldo
+  // (las filas cargadas juntas comparten created_at y no sirven para desempatar).
+  const todosMovimientos = [...((movimientos as MovimientoConCuenta[] | null) ?? [])].sort(
+    (a, b) =>
+      a.fecha.localeCompare(b.fecha) ||
+      (a.n_comprobante ?? '').localeCompare(b.n_comprobante ?? '', 'es', { numeric: true }) ||
+      (a.asiento_id ?? '').localeCompare(b.asiento_id ?? '') ||
+      a.created_at.localeCompare(b.created_at) ||
+      (b.debe || 0) - (a.debe || 0) ||
+      (a.plan_cuentas?.codigo ?? '').localeCompare(b.plan_cuentas?.codigo ?? '', 'es', { numeric: true })
+  )
 
   // Agrupar por "asiento": misma fecha + mismo n_comprobante (o cada movimiento suelto
   // si no tiene comprobante) para mostrar los pares debe/haber juntos, como un libro diario real

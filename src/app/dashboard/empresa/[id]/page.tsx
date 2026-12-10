@@ -234,8 +234,11 @@ export default async function EmpresaPage({
         )}
       </div>
 
-      <RestaurarRespaldo empresaId={id} rutEmpresa={emp.rut} vacia={empresaVacia} />
-      <VaciarEmpresa empresaId={id} razonSocial={emp.razon_social} />
+      <VaciarEmpresa
+        empresaId={id}
+        razonSocial={emp.razon_social}
+        entre={<RestaurarRespaldo empresaId={id} rutEmpresa={emp.rut} vacia={empresaVacia} />}
+      />
     </div>
   )
 }

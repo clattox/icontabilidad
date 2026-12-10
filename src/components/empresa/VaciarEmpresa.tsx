@@ -9,7 +9,16 @@ import { AlertTriangle, Download, Loader2, Trash2 } from 'lucide-react'
  * que borra todos los datos cargados para empezar de cero. El borrado exige escribir el nombre
  * exacto de la empresa y haber descargado el respaldo (o declarar que se sigue sin él).
  */
-export default function VaciarEmpresa({ empresaId, razonSocial }: { empresaId: string; razonSocial: string }) {
+export default function VaciarEmpresa({
+  empresaId,
+  razonSocial,
+  entre,
+}: {
+  empresaId: string
+  razonSocial: string
+  /** Se muestra entre el bloque de respaldo y la zona de peligro (aquí va "Restaurar respaldo"). */
+  entre?: React.ReactNode
+}) {
   const router = useRouter()
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState('')
@@ -111,6 +120,8 @@ export default function VaciarEmpresa({ empresaId, razonSocial }: { empresaId: s
         </p>
       )}
     </div>
+
+    {entre}
 
     <div className="mt-6 rounded-card border border-danger/25 bg-danger/[0.04] p-6 print:hidden">
       <h2 className="flex items-center gap-2 font-semibold text-danger">

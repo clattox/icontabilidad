@@ -248,11 +248,11 @@ export default function RestaurarRespaldo({
         respaldo de la misma empresa (mismo RUT). Para dejarla vacía usa &quot;Borrar todos los datos&quot;.
       </p>
 
-      {!vacia ? (
+      {!vacia && !resultado ? (
         <p className="mt-3 text-sm text-muted">
           Esta empresa ya tiene datos, así que no se puede restaurar encima. Primero descarga un respaldo y luego borra los datos.
         </p>
-      ) : (
+      ) : !vacia ? null : (
         <>
           <input ref={inputRef} type="file" accept=".json,application/json" className="hidden" onChange={alElegirArchivo} />
           {!preparado && (

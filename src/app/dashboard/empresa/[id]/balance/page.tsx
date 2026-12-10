@@ -66,9 +66,12 @@ export default async function BalancePage({
     .filter((c) => c.tipo === 'resultado' && (c.naturaleza ?? 'ingreso') === 'ingreso')
     .map((c) => ({
       cuenta: c,
+      // Un ingreso real (asiento de doble entrada) se acredita: crece por el Haber.
+      // Los movimientos antiguos de una sola pata (sin asiento_id) se registraban como
+      // ingreso por el Debe, y se siguen leyendo así para no cambiar esos datos.
       total: todosMovimientos
         .filter((m) => m.cuenta_id === c.id)
-        .reduce((acc, m) => acc + (m.debe || 0) - (m.haber || 0), 0),
+        .reduce((acc, m) => acc + (m.asiento_id ? (m.haber || 0) - (m.debe || 0) : (m.debe || 0) - (m.haber || 0)), 0),
     }))
     .filter((l) => l.total > 0)
     .sort((a, b) => b.total - a.total)
