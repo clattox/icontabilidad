@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users, ChevronDown, Wallet } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
+import VaciarEmpresa from '@/components/empresa/VaciarEmpresa'
 import type { Empresa, Movimiento, DocumentoCV } from '@/types'
 
 const MODULOS = [
@@ -223,6 +224,8 @@ export default async function EmpresaPage({
           </div>
         )}
       </div>
+
+      <VaciarEmpresa empresaId={id} razonSocial={emp.razon_social} />
     </div>
   )
 }
