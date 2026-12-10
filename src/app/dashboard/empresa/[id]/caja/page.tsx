@@ -64,11 +64,11 @@ export default async function CajaAmericanoPage({
     <div>
       <Link
         href={`/dashboard/empresa/${id}`}
-        className="inline-flex items-center gap-2 rounded-control border border-border bg-surface px-3 py-1.5
-          text-sm font-medium text-ink shadow-sm hover:bg-background hover:shadow transition mb-6
+        className="inline-flex items-center gap-2 rounded-control border border-brand bg-brand px-5 py-2.5
+          text-base font-semibold text-white shadow-sm hover:bg-brand-hover hover:shadow transition mb-6
           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeft className="w-5 h-5" />
         Volver a {emp.razon_social}
       </Link>
 
