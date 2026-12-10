@@ -10,6 +10,9 @@ export const FORMAS_PAGO: { value: FormaPago; label: string }[] = [
   { value: 'credito', label: 'Crédito (por pagar o por cobrar)' },
 ]
 
+/** Retención por defecto de boletas de honorarios (%). Valor inicial editable: verificar el vigente cada año en sii.cl. */
+export const RETENCION_HONORARIOS_DEFECTO = 14.5
+
 export const TIPOS_DOC: { value: TipoDocumentoCV; label: string }[] = [
   { value: 'factura', label: 'Factura' },
   { value: 'factura_exenta', label: 'Factura exenta' },

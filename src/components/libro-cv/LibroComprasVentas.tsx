@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { AlertTriangle, Plus, Loader2, Pencil, Search, X } from 'lucide-react'
 import { formatCLP, MESES, mensajeErrorGuardado } from '@/lib/utils'
-import { TASA_IVA, TIPOS_DOC, FORMAS_PAGO, sumarTotales } from '@/lib/iva'
+import { TASA_IVA, TIPOS_DOC, FORMAS_PAGO, RETENCION_HONORARIOS_DEFECTO, sumarTotales } from '@/lib/iva'
 import { contabilizarDocumentos, contabilizarPendientes } from '@/lib/contabilizar'
 import ExportButtons from '@/components/ExportButtons'
 import type { DocumentoCV, FormaPago, PlanCuenta, TipoDocumentoCV } from '@/types'
@@ -21,8 +21,20 @@ const FORM_VACIO = {
   exento: '',
   iva: '',
   total: '',
+  retencion: '',
   cuenta_id: '',
   forma_pago: '' as FormaPago | '',
+}
+
+/** Boleta de honorarios: sin IVA. Monto (bruto) − retención = total (líquido). La retención se sugiere con la tasa por defecto. */
+function calcularHonorarios(monto: string, retencion: string, recalcularRetencion: boolean) {
+  const bruto = Number(monto) || 0
+  const ret = recalcularRetencion ? Math.round((bruto * RETENCION_HONORARIOS_DEFECTO) / 100) : Number(retencion) || 0
+  return {
+    exento: monto,
+    retencion: recalcularRetencion ? String(ret) : retencion,
+    total: String(bruto - ret),
+  }
 }
 
 function nombreCuenta(cuentas: PlanCuenta[], id: string | null): string {
@@ -146,6 +158,7 @@ export default function LibroComprasVentas({
       exento: String(doc.exento || ''),
       iva: String(doc.iva || ''),
       total: String(doc.total || ''),
+      retencion: String(doc.retencion || ''),
       cuenta_id: doc.cuenta_id ?? '',
       forma_pago: doc.forma_pago ?? '',
     })
@@ -163,7 +176,7 @@ export default function LibroComprasVentas({
 
   function onCambiaNeto(valor: string) {
     const neto = Number(valor) || 0
-    const esExenta = (form.tipo_doc === 'factura_exenta' || form.tipo_doc === 'boleta_honorarios')
+    const esExenta = form.tipo_doc === 'factura_exenta' || form.tipo_doc === 'boleta_honorarios'
     const iva = esExenta ? 0 : Math.round(neto * tasaIva)
     const exento = esExenta ? neto : Number(form.exento) || 0
     const netoFinal = esExenta ? 0 : neto
@@ -177,7 +190,11 @@ export default function LibroComprasVentas({
   }
 
   function onCambiaTipoDoc(tipoDoc: TipoDocumentoCV) {
-    setForm((f) => ({ ...f, tipo_doc: tipoDoc }))
+    setForm((f) =>
+      tipoDoc === 'boleta_honorarios'
+        ? { ...f, tipo_doc: tipoDoc, neto: '', iva: '', ...calcularHonorarios(f.exento, f.retencion, false) }
+        : { ...f, tipo_doc: tipoDoc }
+    )
   }
 
   async function guardar(e: React.FormEvent) {
@@ -194,7 +211,13 @@ export default function LibroComprasVentas({
     const neto = Number(form.neto) || 0
     const exento = Number(form.exento) || 0
     const iva = Number(form.iva) || 0
-    const total = form.total ? Number(form.total) : neto + exento + iva
+    const esHonorarios = form.tipo_doc === 'boleta_honorarios'
+    const retencion = esHonorarios ? Number(form.retencion) || 0 : 0
+    if (esHonorarios && retencion > exento) {
+      setError('La retención no puede ser mayor que el monto de la boleta')
+      return
+    }
+    const total = esHonorarios ? exento - retencion : form.total ? Number(form.total) : neto + exento + iva
     const fechaMes = Number(form.fecha.split('-')[1])
     if (mesesDeclarados.includes(fechaMes) && !confirm('Este mes tiene el F29 declarado. Cambiar datos de este mes puede dejar el IVA distinto a lo que presentaste al SII.\n\n¿Quieres continuar de todas formas?')) return
 
@@ -206,10 +229,12 @@ export default function LibroComprasVentas({
       folio: form.folio.trim() || null,
       rut_contraparte: form.rut_contraparte.trim() || null,
       razon_social_contraparte: form.razon_social_contraparte.trim() || null,
-      neto,
+      neto: esHonorarios ? 0 : neto,
       exento,
-      iva,
+      iva: esHonorarios ? 0 : iva,
       total,
+      // Solo se envía en honorarios: así el resto de los documentos no depende de la columna nueva.
+      ...(esHonorarios ? { retencion } : {}),
       cuenta_id: form.cuenta_id,
       forma_pago: form.forma_pago,
     }
@@ -565,7 +590,8 @@ function FormDocumento({
   onSubmit: (e: React.FormEvent) => void
   onCancelar: () => void
 }) {
-  const esExenta = (form.tipo_doc === 'factura_exenta' || form.tipo_doc === 'boleta_honorarios')
+  const esHonorarios = form.tipo_doc === 'boleta_honorarios'
+  const esExenta = form.tipo_doc === 'factura_exenta' || esHonorarios
   const inputCls =
     'rounded-control border border-border bg-surface text-ink px-2 py-1.5 text-sm transition-colors ' +
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]'
@@ -663,36 +689,51 @@ function FormDocumento({
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label className={labelCls}>
-            {esExenta ? 'Monto exento' : 'Neto'}
+            {esHonorarios ? 'Monto' : esExenta ? 'Monto exento' : 'Neto'}
           </label>
           <input
             type="number"
             value={esExenta ? form.exento : form.neto}
             onChange={(e) =>
-              esExenta
-                ? setForm((f) => ({ ...f, exento: e.target.value, total: String((Number(e.target.value) || 0)) }))
-                : onCambiaNeto(e.target.value)
+              esHonorarios
+                ? setForm((f) => ({ ...f, ...calcularHonorarios(e.target.value, f.retencion, true) }))
+                : esExenta
+                  ? setForm((f) => ({ ...f, exento: e.target.value, total: String((Number(e.target.value) || 0)) }))
+                  : onCambiaNeto(e.target.value)
             }
             className={`w-32 ${inputCls} tabular-nums`}
           />
         </div>
+        {esHonorarios ? (
+          <div>
+            <label className={labelCls}>Retención</label>
+            <input
+              type="number"
+              value={form.retencion}
+              onChange={(e) => setForm((f) => ({ ...f, ...calcularHonorarios(f.exento, e.target.value, false) }))}
+              className={`w-28 ${inputCls} tabular-nums`}
+            />
+          </div>
+        ) : (
+          <div>
+            <label className={labelCls}>IVA</label>
+            <input
+              type="number"
+              value={form.iva}
+              disabled={esExenta}
+              onChange={(e) => setForm((f) => ({ ...f, iva: e.target.value }))}
+              className={`w-28 ${inputCls} tabular-nums disabled:bg-background disabled:text-muted`}
+            />
+          </div>
+        )}
         <div>
-          <label className={labelCls}>IVA</label>
-          <input
-            type="number"
-            value={form.iva}
-            disabled={esExenta}
-            onChange={(e) => setForm((f) => ({ ...f, iva: e.target.value }))}
-            className={`w-28 ${inputCls} tabular-nums disabled:bg-background disabled:text-muted`}
-          />
-        </div>
-        <div>
-          <label className={labelCls}>Total</label>
+          <label className={labelCls}>Total{esHonorarios ? ' (líquido)' : ''}</label>
           <input
             type="number"
             value={form.total}
+            readOnly={esHonorarios}
             onChange={(e) => setForm((f) => ({ ...f, total: e.target.value }))}
-            className={`w-32 ${inputCls} tabular-nums`}
+            className={`w-32 ${inputCls} tabular-nums read-only:bg-background`}
           />
         </div>
         <button
@@ -714,7 +755,9 @@ function FormDocumento({
         </button>
       </div>
       <p className="text-xs text-muted">
-        {editando
+        {esHonorarios
+          ? `Boleta de honorarios: no lleva IVA. La retención se sugiere con ${RETENCION_HONORARIOS_DEFECTO} % del monto (verifica la tasa vigente en sii.cl) y puedes cambiarla. El total es lo que se paga a la persona.`
+          : editando
           ? 'Al guardar los cambios se rehace el asiento contable de este documento en Caja, Diario, Mayor y Balance, y se actualiza el IVA del F29.'
           : 'Al guardar, el documento se suma al IVA del F29 y se genera su asiento contable en Caja, Diario, Mayor y Balance.'}
       </p>

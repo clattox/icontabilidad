@@ -90,6 +90,8 @@ export interface DocumentoCV {
   exento: number
   iva: number
   total: number
+  /** Solo boletas de honorarios: retención del documento. En ellas `exento` es el monto bruto y `total` el líquido. */
+  retencion?: number | null
   cuenta_id: string | null
   forma_pago: FormaPago | null
   created_at: string

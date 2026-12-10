@@ -10,6 +10,12 @@ const CUENTAS_AUTO = {
   ivaCF: { nombres: ['iva credito fiscal', 'iva cf'], codigo: '113', nombre: 'IVA Crédito Fiscal', tipo: 'activo' },
   proveedores: { nombres: ['proveedores'], codigo: '301', nombre: 'Proveedores', tipo: 'pasivo' },
   ivaDF: { nombres: ['iva debito fiscal', 'iva df'], codigo: '302', nombre: 'IVA Débito Fiscal', tipo: 'pasivo' },
+  retencionHonorarios: {
+    nombres: ['retencion honorarios por pagar', 'retenciones de honorarios', 'retencion de honorarios'],
+    codigo: '304',
+    nombre: 'Retención Honorarios por Pagar',
+    tipo: 'pasivo',
+  },
   capital: {
     nombres: ['capital y saldo inicial', 'capital'],
     codigo: '303',
@@ -86,7 +92,9 @@ function asientoDeDocumento(doc: DocumentoCV, c: Record<ClaveCuenta, string>): F
   const invierte = doc.tipo_doc === 'nota_credito'
   const total = Math.abs(doc.total)
   const iva = Math.min(Math.abs(doc.iva || 0), total)
-  const base = total - iva // neto + exento: el resto siempre cuadra con el total
+  // Boleta de honorarios: el gasto es el monto bruto; `total` es el líquido y la retención queda por pagar.
+  const retencion = doc.tipo_doc === 'boleta_honorarios' ? Math.max(0, doc.retencion || 0) : 0
+  const base = total - iva + retencion // neto + exento: el resto siempre cuadra con el total
 
   const etiqueta = TIPOS_DOC.find((t) => t.value === doc.tipo_doc)?.label ?? doc.tipo_doc
   const detalle = `${etiqueta}${doc.folio ? ` ${doc.folio}` : ''}${
@@ -116,6 +124,7 @@ function asientoDeDocumento(doc: DocumentoCV, c: Record<ClaveCuenta, string>): F
   const filas: Fila[] = []
   if (base > 0) filas.push(mk(doc.cuenta_id, base, lineasDebe))
   if (iva > 0) filas.push(mk(esCompra ? c.ivaCF : c.ivaDF, iva, lineasDebe))
+  if (retencion > 0) filas.push(mk(c.retencionHonorarios, retencion, !lineasDebe))
   filas.push(mk(contrapartida(doc.tipo, doc.forma_pago, c), total, !lineasDebe))
   return filas
 }
@@ -128,7 +137,9 @@ export async function contabilizarDocumentos(supabase: SupabaseClient, docs: Doc
   const listos = docs.filter((d) => d.cuenta_id && d.forma_pago && d.total)
   if (listos.length === 0) return 0
   const empresaId = listos[0].empresa_id
-  const cuentas = await asegurarCuentas(supabase, empresaId)
+  const claves: ClaveCuenta[] = ['caja', 'banco', 'clientes', 'ivaCF', 'proveedores', 'ivaDF']
+  if (listos.some((d) => d.tipo_doc === 'boleta_honorarios' && (d.retencion || 0) > 0)) claves.push('retencionHonorarios')
+  const cuentas = await asegurarCuentas(supabase, empresaId, claves)
 
   const ids = listos.map((d) => d.id)
   for (let i = 0; i < ids.length; i += 200) {
