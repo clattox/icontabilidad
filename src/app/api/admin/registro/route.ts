@@ -44,8 +44,15 @@ export async function POST(request: Request) {
       updated_by: auth.user.id,
     })
   if (error) {
+    // Solo lo ve el superusuario: se muestra la causa real para poder diagnosticar.
+    const faltaTabla = error.code === 'PGRST205' || error.code === '42P01' || /registro_config/.test(error.message)
+    const detalle = `${error.message}${error.code ? ` (${error.code})` : ''}`
     return NextResponse.json(
-      { error: 'No se pudo guardar. ¿Ejecutaste la migración 20261212_registro_config.sql en Supabase?' },
+      {
+        error: faltaTabla
+          ? `Falta crear la tabla: ejecuta la migración 20261212_registro_config.sql en Supabase. Detalle: ${detalle}`
+          : `No se pudo guardar. Detalle: ${detalle}`,
+      },
       { status: 500 },
     )
   }
