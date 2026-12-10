@@ -274,7 +274,7 @@ export default function ImportarExcel({
             Soporta .xlsx y .xlsm — funciona con el formato de Caja Americano
             (columnas DEBE/HABER por categoría).
           </p>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-nubi px-4 py-2 text-sm font-medium text-white hover:bg-nubi-hover
             focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
             <FileSpreadsheet className="h-4 w-4" />
             Elegir archivo

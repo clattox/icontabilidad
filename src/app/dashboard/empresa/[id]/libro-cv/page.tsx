@@ -101,8 +101,8 @@ export default async function LibroCVPage({
           )}
           <Link
             href={`/dashboard/empresa/${id}/libro-cv/importar?periodo=${periodoActivo.anio}&tipo=compras`}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
-              hover:bg-background active:bg-border/30 transition-colors
+            className="inline-flex items-center gap-1.5 rounded-control border border-nubi bg-nubi px-3 py-1.5 text-sm font-medium text-white
+              hover:bg-nubi-hover active:bg-nubi-hover transition-colors
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             <Upload className="h-3.5 w-3.5" />
@@ -110,8 +110,8 @@ export default async function LibroCVPage({
           </Link>
           <Link
             href={`/dashboard/empresa/${id}/libro-cv/importar?periodo=${periodoActivo.anio}&tipo=ventas`}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
-              hover:bg-background active:bg-border/30 transition-colors
+            className="inline-flex items-center gap-1.5 rounded-control border border-nubi bg-nubi px-3 py-1.5 text-sm font-medium text-white
+              hover:bg-nubi-hover active:bg-nubi-hover transition-colors
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             <Upload className="h-3.5 w-3.5" />

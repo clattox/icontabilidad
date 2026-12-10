@@ -18,6 +18,9 @@
   /* Brand palette — iContabilidad (financiero, sobrio, editorial) */
   --color-brand: oklch(29% 0.13 266);        /* #002476 — coherente con el ícono/manifest */
   --color-brand-hover: oklch(36% 0.14 266);  /* un paso más claro para hover */
+  /* Azul de Nubi (tomado de public/nubi.png) para los botones de cargar archivos */
+  --color-nubi: #0a68d8;
+  --color-nubi-hover: #0856b3;
   /* Enlace al SII: azul y naranja aproximados a ojo desde su logo (no son colores oficiales) */
   --color-sii: oklch(50% 0.13 250);
   --color-sii-hover: oklch(44% 0.13 250);
