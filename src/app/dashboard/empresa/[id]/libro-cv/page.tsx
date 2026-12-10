@@ -121,8 +121,8 @@ export default async function LibroCVPage({
             href="https://www.sii.cl"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink
-              hover:bg-background active:bg-border/30 transition-colors
+            className="inline-flex items-center gap-1.5 rounded-control border border-sii border-b-2 border-b-sii-acento bg-sii px-3 py-1.5 text-sm font-medium text-white
+              hover:bg-sii-hover transition-colors
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
           >
             <ExternalLink className="h-3.5 w-3.5" />

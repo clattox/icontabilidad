@@ -290,7 +290,7 @@ export default function ImportarLibroCV({
               href="https://www.sii.cl"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-brand underline underline-offset-2 hover:text-brand-hover
+              className="font-medium text-sii underline decoration-sii-acento decoration-2 underline-offset-2 hover:text-sii-hover
                 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
             >
               Ir al SII

@@ -18,6 +18,10 @@
   /* Brand palette — iContabilidad (financiero, sobrio, editorial) */
   --color-brand: oklch(29% 0.13 266);        /* #002476 — coherente con el ícono/manifest */
   --color-brand-hover: oklch(36% 0.14 266);  /* un paso más claro para hover */
+  /* Enlace al SII: azul y naranja aproximados a ojo desde su logo (no son colores oficiales) */
+  --color-sii: oklch(50% 0.13 250);
+  --color-sii-hover: oklch(44% 0.13 250);
+  --color-sii-acento: oklch(66% 0.18 45);
   --color-ink: oklch(22% 0.015 270);
   --color-muted: oklch(50% 0.015 270);
   --color-surface: oklch(100% 0 0);
