@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowLeft, FileText, BookOpen, BarChart2, Upload, ScrollText, Table2, Receipt, Calculator, Award, History, Users, ChevronDown, Wallet } from 'lucide-react'
 import { formatCLP } from '@/lib/utils'
 import VaciarEmpresa from '@/components/empresa/VaciarEmpresa'
+import RestaurarRespaldo from '@/components/empresa/RestaurarRespaldo'
 import type { Empresa, Movimiento, DocumentoCV } from '@/types'
 
 const MODULOS = [
@@ -46,6 +47,14 @@ export default async function EmpresaPage({
   if (!empresa) notFound()
 
   const emp = empresa as Empresa
+
+  // "Vacía" = sin documentos, asientos ni trabajadores (queda así tras "Borrar todos los datos").
+  const conteosVacia = await Promise.all(
+    (['documentos_cv', 'movimientos', 'empleados'] as const).map((t) =>
+      supabase.from(t).select('id', { count: 'exact', head: true }).eq('empresa_id', id)
+    )
+  )
+  const empresaVacia = conteosVacia.every((r) => !r.error && (r.count ?? 0) === 0)
   const anioActual = new Date().getFullYear()
 
   // Obtener períodos disponibles
@@ -225,6 +234,7 @@ export default async function EmpresaPage({
         )}
       </div>
 
+      <RestaurarRespaldo empresaId={id} rutEmpresa={emp.rut} vacia={empresaVacia} />
       <VaciarEmpresa empresaId={id} razonSocial={emp.razon_social} />
     </div>
   )
