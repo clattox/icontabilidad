@@ -18,19 +18,22 @@ const ITEMS = [
 ] as const
 
 /**
- * Franja fina con valores de referencia (solo informativos): UF, UTM, dólar, euro e IVA vigente.
+ * Franja fina con valores de referencia (solo informativos): UF, UTM, dólar, euro, IVA e ingreso mínimo vigentes.
  * Si la fuente no responde, muestra el último valor guardado con su fecha.
  * Centrada; en pantallas angostas se desliza de lado (con teclado: Tab y flechas).
  */
 export default function BarraIndicadores({
   indicadores,
   ivaTasa,
+  ingresoMinimo,
 }: {
   indicadores: Indicadores
   /** Fracción, p. ej. 0.19 */
   ivaTasa?: number
+  /** Pesos; valor ingresado a mano (parámetro), no viene de la API. */
+  ingresoMinimo?: number
 }) {
-  const hay = ITEMS.some((i) => indicadores[i.codigo]) || ivaTasa != null
+  const hay = ITEMS.some((i) => indicadores[i.codigo]) || ivaTasa != null || ingresoMinimo != null
   if (!hay) return null
   return (
     <div className="border-b border-border bg-surface print:hidden">
@@ -75,6 +78,12 @@ export default function BarraIndicadores({
               <span className="font-medium text-ink tabular-nums">
                 {new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(ivaTasa * 100)}%
               </span>
+            </span>
+          )}
+          {ingresoMinimo != null && (
+            <span className="flex items-baseline gap-1.5" title="Ingreso mínimo mensual (18 a 65 años). Valor ingresado a mano según la Dirección del Trabajo.">
+              <span className="text-muted">Ingreso mínimo</span>
+              <span className="font-medium text-ink tabular-nums">${formato(ingresoMinimo, 0)}</span>
             </span>
           )}
           <Link

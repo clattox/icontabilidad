@@ -7,5 +7,5 @@ import BarraIndicadores from './BarraIndicadores'
 export default async function BarraGlobal() {
   const supabase = await createClient()
   const [parametros, indicadores] = await Promise.all([cargarParametros(supabase), obtenerIndicadores()])
-  return <BarraIndicadores indicadores={indicadores} ivaTasa={parametros.ivaTasa} />
+  return <BarraIndicadores indicadores={indicadores} ivaTasa={parametros.ivaTasa} ingresoMinimo={parametros.ingresoMinimo} />
 }

@@ -10,6 +10,7 @@ export type CodigoParametro =
   | 'afp_tasa'
   | 'salud_tasa'
   | 'cesantia_tasa'
+  | 'ingreso_minimo'
 
 export interface DefinicionParametro {
   codigo: CodigoParametro
@@ -75,6 +76,18 @@ export const DEFINICIONES: DefinicionParametro[] = [
     max: 10,
     paso: 0.01,
   },
+  {
+    codigo: 'ingreso_minimo',
+    etiqueta: 'Ingreso mínimo mensual',
+    unidad: 'pesos',
+    ayuda:
+      'Trabajadores mayores de 18 y hasta 65 años. Lo fija la ley y ninguna API lo entrega: se ingresa a mano cuando cambie (fuente: Dirección del Trabajo, dt.gob.cl). Solo informativo en la barra.',
+    respaldo: 553553,
+    min: 1,
+    max: 10000000,
+    paso: 1,
+    entero: true,
+  },
 ]
 
 export interface Parametros {
@@ -84,6 +97,8 @@ export interface Parametros {
   afp: number
   salud: number
   cesantia: number
+  /** Ingreso mínimo mensual (pesos), tramo general. Solo informativo. */
+  ingresoMinimo: number
 }
 
 export const PARAMETROS_RESPALDO: Parametros = {
@@ -92,6 +107,7 @@ export const PARAMETROS_RESPALDO: Parametros = {
   afp: 11.44,
   salud: 7,
   cesantia: 0.6,
+  ingresoMinimo: 553553,
 }
 
 /** Fila cruda de la tabla. */
@@ -128,6 +144,7 @@ export function parametrosDesdeFilas(filas: FilaParametro[] | null | undefined):
     afp: mapa.get('afp_tasa') ?? PARAMETROS_RESPALDO.afp,
     salud: mapa.get('salud_tasa') ?? PARAMETROS_RESPALDO.salud,
     cesantia: mapa.get('cesantia_tasa') ?? PARAMETROS_RESPALDO.cesantia,
+    ingresoMinimo: mapa.get('ingreso_minimo') ?? PARAMETROS_RESPALDO.ingresoMinimo,
   }
 }
 
