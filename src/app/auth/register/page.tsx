@@ -113,9 +113,9 @@ export default function RegisterPage() {
                 href={enlaceWhatsApp()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg text-sm
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg text-sm
                   transition-colors flex items-center justify-center gap-2
-                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 Escribir por WhatsApp
                 <span className="sr-only"> (se abre en una pestaña nueva)</span>
