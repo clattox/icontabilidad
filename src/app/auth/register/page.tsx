@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 import { CaptchaTurnstile, CAPTCHA_ACTIVO } from '@/components/auth/CaptchaTurnstile'
+import { CONTACTO_EMAIL, enlaceWhatsApp } from '@/lib/contacto'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -97,8 +98,28 @@ export default function RegisterPage() {
           <h2 className="text-xl font-semibold text-gray-900 mb-6">Crear cuenta</h2>
 
           {cerrado ? (
-            <div role="status" className="bg-amber-50 border border-amber-200 text-amber-900 text-sm px-3.5 py-3 rounded-lg">
-              {cerrado}
+            <div className="space-y-4">
+              <div role="status" className="bg-amber-50 border border-amber-200 text-amber-900 text-sm px-3.5 py-3 rounded-lg">
+                {cerrado}
+              </div>
+              <p className="text-sm text-gray-700">
+                Si quieres probar iContabilidad, escríbenos a{' '}
+                <a href={`mailto:${CONTACTO_EMAIL}`} className="text-blue-600 hover:underline font-medium">
+                  {CONTACTO_EMAIL}
+                </a>{' '}
+                o por WhatsApp.
+              </p>
+              <a
+                href={enlaceWhatsApp()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg text-sm
+                  transition-colors flex items-center justify-center gap-2
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+              >
+                Escribir por WhatsApp
+                <span className="sr-only"> (se abre en una pestaña nueva)</span>
+              </a>
             </div>
           ) : (
           <form onSubmit={handleRegister} className="space-y-4">
